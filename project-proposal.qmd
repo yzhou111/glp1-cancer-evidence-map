@@ -1,0 +1,98 @@
+---
+title: "Project Proposal"
+subtitle: "Statistical Programming Paradigms and Workflows (BSPH 140.777)"
+author: "Old BAAAY"
+format:
+  pdf:
+    documentclass: article
+    papersize: letter
+    geometry:
+      - margin=0.8in
+    fontsize: 11pt
+    linestretch: 1.05
+    colorlinks: false
+    toc: false
+header-includes:
+  - |
+    \usepackage{etoolbox}
+    \usepackage{needspace}
+    \BeforeBeginEnvironment{Shaded}{\par\noindent\begin{minipage}{\linewidth}}
+    \AfterEndEnvironment{Shaded}{\end{minipage}}
+engine: knitr
+execute:
+  echo: true
+  warning: false
+---
+
+Write your proposal in Quarto and submit the rendered PDF. Include: 1. Title and team. Give the project title, team members’ names, and team leader. 2. Question and audience. State the research, statistical, or data analysis question and explain why it matters. Describe the intended audience and why this might be helpful to them. 3. Related work. Summarize relevant existing analyses, tools, or products, with references where appropriate. 4. Data and access. Describe the data, their source, evidence that you can access them, and your collection or database workflow. 5. Planned work. Outline the analysis or development tasks and the methods you expect to use. 6. Programming paradigms. Identify at least two approaches from the list above and explain how you will combine them with your data collection or database component. 7. Software. Identify the main languages, packages, and other tools you plan to use. 8. Product. Describe what you will build, who will use it, and how they will access it. 9. Timeline and feasibility. Give a tentative schedule, identify likely challenges, and describe a manageable initial version of the product. 10. Team responsibilities. Explain how tasks will be divided and how the team will coordinate its work.
+
+project idea: pubmed evidence map of pubmed articles that look at association of GLP1 & different cancer types
+
+Shiny dashboard with options to stratify by: study design cancer type year of publication journal country
+
+# 1. Title and Team
+
+# 
+
+# 2. Question and audience
+
+# 3. Related work
+
+# 4. Data and access
+
+We will use NCBI’s public E-utilities API to collect PubMed records on GLP-1 receptor agonists and cancer. On November 12, we ran a pilot search through the Pubmed API. We combined “GLP-1 receptor agonist” or “semaglutide” with cancer terms and found 362 records. We retrieved three records as XML, all with abstracts, including a paper on GLP-1 receptor agonists and colorectal cancer therapies. This confirms that we can access the data; 362 is a search count, not necessarily the exact number of papers we expect to include.
+
+```{r}
+# Pilot search
+library(httr2)
+
+query <- '("GLP-1 receptor agonist"[tiab] OR semaglutide[tiab]) AND (cancer[tiab] OR neoplasms[mh])'
+
+result <- request("https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi") |>
+  req_url_query(
+    db      = "pubmed",
+    term    = query,
+    retmode = "json",
+    retmax  = 3
+  ) |>
+  req_perform() |>
+  resp_body_json()
+
+result$esearchresult$count  # number of matching records
+unlist(result$esearchresult$idlist)  # PMIDs returned
+result$esearchresult$querytranslation  # how PubMed actually translated this query
+```
+
+For the full search, we will expand the list of drug names, save the exact query and search date, and download records in batches within NCBI’s request limits. We will keep the raw XML and extract each paper’s PMID, title, abstract, publication year, journal, and, when available, MeSH terms and author affiliations. We will also review a sample of the results to check whether the search identified papers relevant to our topic.
+
+# 5. Planned work
+
+We will remove duplicate PMIDs and screen titles and abstracts to exclude papers that mention a GLP-1 drug or cancer only in passing. For each included paper, we will record the cancer type, the drug studied, and whether the paper focuses on cancer risk, care for people who already have cancer, or another question. Two team members will independently label a small sample and compare their choices before we divide the remaining papers. If a cancer type is unclear or unspecified in the article, we will mark it as unknown/unspecified.
+
+The Shiny dashboard will let users compare publication counts over time, filter by cancer type, drug, or journal, and click through to the papers behind each count. If affiliation data are complete enough, we will also offer a filter for the first author’s affiliation country. The map will show what researchers have studied; it will not estimate whether a drug raises or lowers cancer risk or pool effect estimates across studies.
+
+# 6. Programming paradigms
+
+We will combine functional programming in R with command-line programming. In R, we will write a function that turns one PubMed record into a standard row, then use `purrr::map()` to apply it to each record in a batch. For example:
+
+``` R
+articles_table <- records |>
+  purrr::map(parse_article) |>
+  purrr::list_rbind()
+```
+
+A shell script will take a saved search file and an output folder as arguments and run the R scripts in order. It will reuse previously downloaded records, flag new PMIDs for screening, and rebuild the dashboard data from reviewed records. For example:
+
+``` bash
+bash update_data.sh search_terms.txt output/
+```
+
+This way, any teammate can update the map without repeating downloads or overwriting earlier screening decisions.
+
+# 7. Software
+
+# 8. Product
+
+# 9. Timeline and feasibility
+
+# 10. Team responsibilities
