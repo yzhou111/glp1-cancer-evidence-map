@@ -32,11 +32,26 @@ Shiny dashboard with options to stratify by: study design cancer type year of pu
 
 # 1. Title and Team
 
-# 
 
 # 2. Question and audience
 
+GIP/GLP-1 receptor agonists are now widely used for type 2 diabetes and obesity, both of which have been associated with increased risk for cancer. There have been numerous studies investigating the association of GIP/GLP-1 therapies and cancer, from basic pathophysiological mechanisms to clinical outcomes [1-5]. Studies of observational clinical cohorts have reported different findings by cancer type and have found that GIP/GLP-1 therapies are associated with lower risk of several obesity-related cancers [1-3]. These studies also vary widely in study design, population, and country of origin. 
+
+Our question is: how is the current literature on GIP/GLP-1 therapies and cancer distributed across cancer types, study designs, year of publication, article types (e.g. original research, review article, editorials, etc), journals, and countries, what are the links to existing studies, and where are the gaps? We plan to use metadata from articles indexed in PubMed, a public database and literature search engine focused on biomedical research, to build an interactive Shiny dashboard. The intended audience is clinicians and biomedical researchers interested in this area of research. Both groups may benefit from a quick and efficient method to see what articles exist for certain cancers across article types, study designs, and journals, among other criteria.
+
+**References**
+
+1.	Dai H, Li Y, Lee YA, et al. GLP-1 Receptor Agonists and Cancer Risk in Adults With Obesity. JAMA Oncol. 2025;11(10):1186-1193. doi:10.1001/jamaoncol.2025.2681
+2.	Tatum KL, Dahman B, Stevenson A, et al. Survival and Recurrence With GLP-1 Receptor Agonists in Breast Cancer. JAMA Netw Open. 2026;9(5):e2612133. Published 2026 May 1. doi:10.1001/jamanetworkopen.2026.12133
+3.	Yen TT, Hsieh TYJ, Lee GY, Toy EP, Wei JC, Tanner EJ. GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases. JAMA Netw Open. 2026;9(2):e2558205. Published 2026 Feb 2. doi:10.1001/jamanetworkopen.2025.58205
+4.	Yabut JM, Drucker DJ. Glucagon-like peptide-1 medicines and cancer. Nat Cancer. 2026;7(2):260-271. doi:10.1038/s43018-025-01110-1
+5.	Mannucci E, Dicembrini I. Glucagon-like peptide 1 receptor agonists and cancer risk: the good, the bad and the unknown. Nat Rev Clin Oncol. 2026;23(6):459-470. doi:10.1038/s41571-026-01135-0
+
 # 3. Related work
+
+We are not aware of an existing tool that compiles and maps this literature interactively and efficiently. While PubMed itself has some advanced filtering methods including by publication type, journal, or date, it does not have multiple clinically relevant filtering options, such as by cancer type or study design. Our Shiny dashboard will provide an interactive platform by pulling studies directly from PubMed, allowing users to stratify them, and updating as new studies appear.
+
+Regarding references, see the references listed above in `2. Question and audience`
 
 # 4. Data and access
 
