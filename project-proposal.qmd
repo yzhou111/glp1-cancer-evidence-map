@@ -32,6 +32,13 @@ Shiny dashboard with options to stratify by: study design cancer type year of pu
 
 # 1. Title and Team
 
+Project title: **Evidence map of GLP1 and Cancer**  
+Team members:  
+ - Alex Lee (Team Leader)  
+ - Yiyi Zhou  
+ - Allison Peng  
+ - Beatrice Okrah  
+ - Ruhe (Arnold) Li  
 
 # 2. Question and audience
 
@@ -111,3 +118,22 @@ This way, any teammate can update the map without repeating downloads or overwri
 # 9. Timeline and feasibility
 
 # 10. Team responsibilities
+
+Construction of this Shiny dashboard involves three major arms:
+
+1. Collection and curation of PMIDs for relevant studies
+    - **Allison Peng**
+    - This arm involves setting up the proper search terms and inspection of the titles of each study to confirm that they are appropriate for inclusion in our GLP1 agonist/cancer study dashboard. The goal is to have a workflow that will reliably collect all PubMed IDs (PMIDs) for relevant studies for use in downstream processing in arm number 2. This will be done with the NCBI’s public E-utilities API and the httr2 package in R. 
+    
+2. Scraping information about each study, i.e., cancer type, drug name, study design, etc.
+    - **Yiyi Zhou and Beatrice Okrah**
+    - With the PMIDs from arm 1, this arm is focused on extracting all relevant information from each of the studies. Many pieces of information can be collected automatically with httr2 and the E-utilities API, but some pieces of information, such as study design, may require a more sophisticated solution to extract from each of the articles, followed by manual verification of the automated pipeline. Development of this arm can begin in parallel with arm 1 with a subset of PMIDs. 
+    
+3. Design and development of the Shiny application
+    - **Alex Lee and Arnold Li**
+    - Setting up the code to organize and design the overall layout of the Shiny application, along with data visualization modules and summary statistics about each of the studies that we have curated, using the results from both arms 1 and 2. Development of this arm can begin in parallel with both arms 1 and 2 with a simulated dataset. 
+
+
+
+
+
