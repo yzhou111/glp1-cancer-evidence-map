@@ -32,11 +32,33 @@ Shiny dashboard with options to stratify by: study design cancer type year of pu
 
 # 1. Title and Team
 
-# 
+Project title: **Evidence map of GLP1 and Cancer**  
+Team members:  
+ - Alex Lee (Team Leader)  
+ - Yiyi Zhou  
+ - Allison Peng  
+ - Beatrice Okrah  
+ - Ruhe (Arnold) Li  
 
 # 2. Question and audience
 
+GIP/GLP-1 receptor agonists are now widely used for type 2 diabetes and obesity, both of which have been associated with increased risk for cancer. There have been numerous studies investigating the association of GIP/GLP-1 therapies and cancer, from basic pathophysiological mechanisms to clinical outcomes [1-5]. Studies of observational clinical cohorts have reported different findings by cancer type and have found that GIP/GLP-1 therapies are associated with lower risk of several obesity-related cancers [1-3]. These studies also vary widely in study design, population, and country of origin. 
+
+Our question is: how is the current literature on GIP/GLP-1 therapies and cancer distributed across cancer types, study designs, year of publication, article types (e.g. original research, review article, editorials, etc), journals, and countries, what are the links to existing studies, and where are the gaps? We plan to use metadata from articles indexed in PubMed, a public database and literature search engine focused on biomedical research, to build an interactive Shiny dashboard. The intended audience is clinicians and biomedical researchers interested in this area of research. Both groups may benefit from a quick and efficient method to see what articles exist for certain cancers across article types, study designs, and journals, among other criteria.
+
+**References**
+
+1.	Dai H, Li Y, Lee YA, et al. GLP-1 Receptor Agonists and Cancer Risk in Adults With Obesity. JAMA Oncol. 2025;11(10):1186-1193. doi:10.1001/jamaoncol.2025.2681
+2.	Tatum KL, Dahman B, Stevenson A, et al. Survival and Recurrence With GLP-1 Receptor Agonists in Breast Cancer. JAMA Netw Open. 2026;9(5):e2612133. Published 2026 May 1. doi:10.1001/jamanetworkopen.2026.12133
+3.	Yen TT, Hsieh TYJ, Lee GY, Toy EP, Wei JC, Tanner EJ. GLP-1 Receptor Agonists Plus Progestins and Endometrial Cancer Risk in Nonmalignant Uterine Diseases. JAMA Netw Open. 2026;9(2):e2558205. Published 2026 Feb 2. doi:10.1001/jamanetworkopen.2025.58205
+4.	Yabut JM, Drucker DJ. Glucagon-like peptide-1 medicines and cancer. Nat Cancer. 2026;7(2):260-271. doi:10.1038/s43018-025-01110-1
+5.	Mannucci E, Dicembrini I. Glucagon-like peptide 1 receptor agonists and cancer risk: the good, the bad and the unknown. Nat Rev Clin Oncol. 2026;23(6):459-470. doi:10.1038/s41571-026-01135-0
+
 # 3. Related work
+
+We are not aware of an existing tool that compiles and maps this literature interactively and efficiently. While PubMed itself has some advanced filtering methods including by publication type, journal, or date, it does not have multiple clinically relevant filtering options, such as by cancer type or study design. Our Shiny dashboard will provide an interactive platform by pulling studies directly from PubMed, allowing users to stratify them, and updating as new studies appear.
+
+Regarding references, see the references listed above in `2. Question and audience`
 
 # 4. Data and access
 
@@ -91,7 +113,55 @@ This way, any teammate can update the map without repeating downloads or overwri
 
 # 7. Software
 
+Our main language is R. We will also use Bash for the command-line part of the pipeline and SQL (through SQLite) to store and query the article records. 
+Our two programming paradigms are functional programming in R and programming at the command line. They connect to our data collection step, which pulls records from the PubMed API. @tbl-software lists the tools for each stage of the workflow.
+
+| Stage | Tools | Purpose |
+|:------|:------|:--------|
+| Data collection | `rentrez`, `httr2`, `xml2` | Query the NCBI E-utilities API (`esearch`, `efetch`) for PubMed records on GLP-1 receptor agonists and cancer, then parse the returned XML (title, abstract, journal, year, MeSH terms, publication types, author affiliations). Calls stay within NCBI's limit of 10 requests per second with an API key. |
+| Functional programming | `purrr`, `dplyr`, `tidyr`, `stringr` | Build the pipeline from small, pure, reusable functions (`build_query()`, `search_pubmed()`, `fetch_batch()`, `parse_record()`, `classify_design()`, `classify_cancer()`, `extract_country()`). Apply them over drug names, cancer search terms, and record batches with `map()`, `map_dfr()`, and `pmap()`. Use `possibly()` and `safely()` so one failed request does not stop the whole run. Use `reduce()` to combine the results. |
+| Command line | Bash, `Makefile`, `Rscript` | Shell scripts run each stage of the pipeline: `01_fetch.sh`, `02_parse.sh`, `03_classify.sh`, `04_load_db.sh`, and `05_validate.sh`. Each script takes command-line arguments (e.g., date range, output path) and calls `Rscript` on the matching R script. A wrapper script, `run_pipeline.sh`, chains them together and writes logs. A `Makefile` reruns only the steps whose inputs have changed. As a result, one command rebuilds the whole dataset from a fresh clone. |
+| Classification | `stringr`, `countrycode` | Assign the study design from PubMed publication types and MeSH terms (e.g., RCT, cohort, case–control, meta-analysis, pharmacovigilance/disproportionality, preclinical). Assign the cancer type from MeSH neoplasm headings and title/abstract keywords. Get the country from the first author's affiliation. The rules are lookup tables that the classification functions apply. |
+| Data storage | `DBI`, `RSQLite`, SQL | Keep a normalized SQLite database (`articles`, `mesh_terms`, `classifications`, `queries`) so the dashboard reads cleaned tables instead of calling the API every time it loads. |
+| Dashboard | `shiny`, `bslib`, `DT`, `plotly`, `leaflet` | Interactive filters, the evidence-map heat map, time trends, a country map, and a searchable table of articles. Reusable plot functions are shared across the app's tabs. |
+| Testing and verification | `testthat`, `shinytest2` | Unit tests for every parsing and classification function. A hand-coded validation sample (about 100 abstracts) to check classifier accuracy. `05_validate.sh` runs the checks from the command line, and the pipeline stops if any check fails. |
+| Reproducibility and collaboration | `renv`, Quarto, Git/GitHub, `rsconnect` | Lock package versions, write the proposal and report, use branches and pull requests, and deploy to shinyapps.io. |
+
+
 # 8. Product
+
+**What we will build.** 
+
+We will build the GLP-1 RA & Cancer Evidence Map, a deployed Shiny dashboard that maps published PubMed research on GLP-1 receptor agonists (e.g., semaglutide, liraglutide, dulaglutide, exenatide, tirzepatide) and cancer. The dashboard shows where evidence exists and where it is missing. It does not pool effect sizes. Users can filter and stratify articles by:
+
+- Study design: RCT / post-hoc RCT analysis, cohort, case–control, meta-analysis or systematic review, pharmacovigilance, preclinical, and other
+- Cancer type: e.g., thyroid, pancreatic, colorectal, breast, kidney, liver, and obesity-associated cancers
+- Year of publication: a range slider
+- Journal
+- Country: based on the first author's affiliation
+
+The main views will be:
+
+1. An evidence-map heat map of cancer type × study design. Each cell shows the number of articles and links to them, which makes evidence gaps visible (e.g., many cohort studies on thyroid cancer but few RCT-based analyses on kidney cancer).
+2. A publication trend over time, stratified by design or cancer type.
+3. A world map of article counts by country.
+4. A searchable article table with title, journal, year, design, cancer type, and a link to each PubMed record. Users can download the filtered table as a CSV file.
+5. An About / Methods tab that gives the search strategy, the classification rules, the date of the last data update, and known limitations.
+
+**Who will use it.**
+
+The intended users are clinicians and pharmacists who prescribe GLP-1 RAs or counsel patients on them, cancer and pharmacoepidemiology researchers planning new studies, and teams writing systematic reviews or guidelines. All of these users need to see quickly what kinds of studies exist for a given cancer before reading individual papers.
+
+**How they will access it.** 
+
+The app will be deployed at a public URL on shinyapps.io (link to be added in the README). The full code will be in our GitHub repository. Anyone can reproduce the dataset and run the app locally:
+
+```bash
+git clone <repo-url> && cd <repo>
+Rscript -e 'renv::restore()'
+bash scripts/run_pipeline.sh --mindate 2005 --out data/   # or: make all
+Rscript -e 'shiny::runApp("app")'
+```
 
 # 9. Timeline and feasibility
 
@@ -105,3 +175,22 @@ The initial product will be a Shiny dashboard using a small subset of studies. I
 
 
 # 10. Team responsibilities
+
+Construction of this Shiny dashboard involves three major arms:
+
+1. Collection and curation of PMIDs for relevant studies
+    - **Allison Peng**
+    - This arm involves setting up the proper search terms and inspection of the titles of each study to confirm that they are appropriate for inclusion in our GLP1 agonist/cancer study dashboard. The goal is to have a workflow that will reliably collect all PubMed IDs (PMIDs) for relevant studies for use in downstream processing in arm number 2. This will be done with the NCBI’s public E-utilities API and the httr2 package in R. 
+    
+2. Scraping information about each study, i.e., cancer type, drug name, study design, etc.
+    - **Yiyi Zhou and Beatrice Okrah**
+    - With the PMIDs from arm 1, this arm is focused on extracting all relevant information from each of the studies. Many pieces of information can be collected automatically with httr2 and the E-utilities API, but some pieces of information, such as study design, may require a more sophisticated solution to extract from each of the articles, followed by manual verification of the automated pipeline. Development of this arm can begin in parallel with arm 1 with a subset of PMIDs. 
+    
+3. Design and development of the Shiny application
+    - **Alex Lee and Arnold Li**
+    - Setting up the code to organize and design the overall layout of the Shiny application, along with data visualization modules and summary statistics about each of the studies that we have curated, using the results from both arms 1 and 2. Development of this arm can begin in parallel with both arms 1 and 2 with a simulated dataset. 
+
+
+
+
+
