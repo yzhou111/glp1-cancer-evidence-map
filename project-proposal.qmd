@@ -27,7 +27,7 @@ execute:
 Write your proposal in Quarto and submit the rendered PDF. Include: 1. Title and team. Give the project title, team members’ names, and team leader. 2. Question and audience. State the research, statistical, or data analysis question and explain why it matters. Describe the intended audience and why this might be helpful to them. 3. Related work. Summarize relevant existing analyses, tools, or products, with references where appropriate. 4. Data and access. Describe the data, their source, evidence that you can access them, and your collection or database workflow. 5. Planned work. Outline the analysis or development tasks and the methods you expect to use. 6. Programming paradigms. Identify at least two approaches from the list above and explain how you will combine them with your data collection or database component. 7. Software. Identify the main languages, packages, and other tools you plan to use. 8. Product. Describe what you will build, who will use it, and how they will access it. 9. Timeline and feasibility. Give a tentative schedule, identify likely challenges, and describe a manageable initial version of the product. 10. Team responsibilities. Explain how tasks will be divided and how the team will coordinate its work.
 
 project idea: pubmed evidence map of pubmed articles that look at association of GLP1 & different cancer types
-
+g i
 Shiny dashboard with options to stratify by: study design cancer type year of publication journal country
 
 # 1. Title and Team
@@ -94,5 +94,14 @@ This way, any teammate can update the map without repeating downloads or overwri
 # 8. Product
 
 # 9. Timeline and feasibility
+
+We are planning to complete the project in four weeks. 
+
+In week 1,  we will finalize the search terms and test downloading a small batch of PubMed records. In week 2, we will agree on screening and labeling rules and review the extracted information. In week 3, we will connect the reviewed data to the Shiny dashboard and develop its filters and visualizations. In week 4, we will focus on testing and preparing for presentation. 
+
+Our team is new to the work, so learning tools may take extra time. Other factors that might influence progress include difficulty identifying the study design, cancer type, and drug mechanism. We will start with a small dataset to test filtering factors before switching to the full dataset.
+
+The initial product will be a Shiny dashboard using a small subset of studies. It will include publication counts by year, filters for cancer type and drug, and links to PubMed records. We will add more studies and features if time allows.
+
 
 # 10. Team responsibilities
