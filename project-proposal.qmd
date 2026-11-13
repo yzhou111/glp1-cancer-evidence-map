@@ -24,12 +24,6 @@ execute:
   warning: false
 ---
 
-Write your proposal in Quarto and submit the rendered PDF. Include: 1. Title and team. Give the project title, team members’ names, and team leader. 2. Question and audience. State the research, statistical, or data analysis question and explain why it matters. Describe the intended audience and why this might be helpful to them. 3. Related work. Summarize relevant existing analyses, tools, or products, with references where appropriate. 4. Data and access. Describe the data, their source, evidence that you can access them, and your collection or database workflow. 5. Planned work. Outline the analysis or development tasks and the methods you expect to use. 6. Programming paradigms. Identify at least two approaches from the list above and explain how you will combine them with your data collection or database component. 7. Software. Identify the main languages, packages, and other tools you plan to use. 8. Product. Describe what you will build, who will use it, and how they will access it. 9. Timeline and feasibility. Give a tentative schedule, identify likely challenges, and describe a manageable initial version of the product. 10. Team responsibilities. Explain how tasks will be divided and how the team will coordinate its work.
-
-project idea: pubmed evidence map of pubmed articles that look at association of GLP1 & different cancer types
-g i
-Shiny dashboard with options to stratify by: study design cancer type year of publication journal country
-
 # 1. Title and Team
 
 Project title: **Evidence map of GLP1 and Cancer**  
@@ -114,7 +108,7 @@ This way, any teammate can update the map without repeating downloads or overwri
 # 7. Software
 
 Our main language is R. We will also use Bash for the command-line part of the pipeline and SQL (through SQLite) to store and query the article records. 
-Our two programming paradigms are functional programming in R and programming at the command line. They connect to our data collection step, which pulls records from the PubMed API. @tbl-software lists the tools for each stage of the workflow.
+Our two programming paradigms are functional programming in R and programming at the command line. They connect to our data collection step, which pulls records from the PubMed API.
 
 | Stage | Tools | Purpose |
 |:------|:------|:--------|
