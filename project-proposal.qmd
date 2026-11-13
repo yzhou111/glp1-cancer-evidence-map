@@ -113,7 +113,55 @@ This way, any teammate can update the map without repeating downloads or overwri
 
 # 7. Software
 
+Our main language is R. We will also use Bash for the command-line part of the pipeline and SQL (through SQLite) to store and query the article records. 
+Our two programming paradigms are functional programming in R and programming at the command line. They connect to our data collection step, which pulls records from the PubMed API. @tbl-software lists the tools for each stage of the workflow.
+
+| Stage | Tools | Purpose |
+|:------|:------|:--------|
+| Data collection | `rentrez`, `httr2`, `xml2` | Query the NCBI E-utilities API (`esearch`, `efetch`) for PubMed records on GLP-1 receptor agonists and cancer, then parse the returned XML (title, abstract, journal, year, MeSH terms, publication types, author affiliations). Calls stay within NCBI's limit of 10 requests per second with an API key. |
+| Functional programming | `purrr`, `dplyr`, `tidyr`, `stringr` | Build the pipeline from small, pure, reusable functions (`build_query()`, `search_pubmed()`, `fetch_batch()`, `parse_record()`, `classify_design()`, `classify_cancer()`, `extract_country()`). Apply them over drug names, cancer search terms, and record batches with `map()`, `map_dfr()`, and `pmap()`. Use `possibly()` and `safely()` so one failed request does not stop the whole run. Use `reduce()` to combine the results. |
+| Command line | Bash, `Makefile`, `Rscript` | Shell scripts run each stage of the pipeline: `01_fetch.sh`, `02_parse.sh`, `03_classify.sh`, `04_load_db.sh`, and `05_validate.sh`. Each script takes command-line arguments (e.g., date range, output path) and calls `Rscript` on the matching R script. A wrapper script, `run_pipeline.sh`, chains them together and writes logs. A `Makefile` reruns only the steps whose inputs have changed. As a result, one command rebuilds the whole dataset from a fresh clone. |
+| Classification | `stringr`, `countrycode` | Assign the study design from PubMed publication types and MeSH terms (e.g., RCT, cohort, case–control, meta-analysis, pharmacovigilance/disproportionality, preclinical). Assign the cancer type from MeSH neoplasm headings and title/abstract keywords. Get the country from the first author's affiliation. The rules are lookup tables that the classification functions apply. |
+| Data storage | `DBI`, `RSQLite`, SQL | Keep a normalized SQLite database (`articles`, `mesh_terms`, `classifications`, `queries`) so the dashboard reads cleaned tables instead of calling the API every time it loads. |
+| Dashboard | `shiny`, `bslib`, `DT`, `plotly`, `leaflet` | Interactive filters, the evidence-map heat map, time trends, a country map, and a searchable table of articles. Reusable plot functions are shared across the app's tabs. |
+| Testing and verification | `testthat`, `shinytest2` | Unit tests for every parsing and classification function. A hand-coded validation sample (about 100 abstracts) to check classifier accuracy. `05_validate.sh` runs the checks from the command line, and the pipeline stops if any check fails. |
+| Reproducibility and collaboration | `renv`, Quarto, Git/GitHub, `rsconnect` | Lock package versions, write the proposal and report, use branches and pull requests, and deploy to shinyapps.io. |
+
+
 # 8. Product
+
+**What we will build.** 
+
+We will build the GLP-1 RA & Cancer Evidence Map, a deployed Shiny dashboard that maps published PubMed research on GLP-1 receptor agonists (e.g., semaglutide, liraglutide, dulaglutide, exenatide, tirzepatide) and cancer. The dashboard shows where evidence exists and where it is missing. It does not pool effect sizes. Users can filter and stratify articles by:
+
+- Study design: RCT / post-hoc RCT analysis, cohort, case–control, meta-analysis or systematic review, pharmacovigilance, preclinical, and other
+- Cancer type: e.g., thyroid, pancreatic, colorectal, breast, kidney, liver, and obesity-associated cancers
+- Year of publication: a range slider
+- Journal
+- Country: based on the first author's affiliation
+
+The main views will be:
+
+1. An evidence-map heat map of cancer type × study design. Each cell shows the number of articles and links to them, which makes evidence gaps visible (e.g., many cohort studies on thyroid cancer but few RCT-based analyses on kidney cancer).
+2. A publication trend over time, stratified by design or cancer type.
+3. A world map of article counts by country.
+4. A searchable article table with title, journal, year, design, cancer type, and a link to each PubMed record. Users can download the filtered table as a CSV file.
+5. An About / Methods tab that gives the search strategy, the classification rules, the date of the last data update, and known limitations.
+
+**Who will use it.**
+
+The intended users are clinicians and pharmacists who prescribe GLP-1 RAs or counsel patients on them, cancer and pharmacoepidemiology researchers planning new studies, and teams writing systematic reviews or guidelines. All of these users need to see quickly what kinds of studies exist for a given cancer before reading individual papers.
+
+**How they will access it.** 
+
+The app will be deployed at a public URL on shinyapps.io (link to be added in the README). The full code will be in our GitHub repository. Anyone can reproduce the dataset and run the app locally:
+
+```bash
+git clone <repo-url> && cd <repo>
+Rscript -e 'renv::restore()'
+bash scripts/run_pipeline.sh --mindate 2005 --out data/   # or: make all
+Rscript -e 'shiny::runApp("app")'
+```
 
 # 9. Timeline and feasibility
 
