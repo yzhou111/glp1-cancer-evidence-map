@@ -1,0 +1,11 @@
+(
+  "glp-1"[tiab] OR "glp1"[tiab] OR
+  "glucagon-like peptide-1"[tiab] OR "glucagon-like peptide 1"[tiab] OR
+  exenatide[tiab] OR liraglutide[tiab] OR lixisenatide[tiab] OR
+  dulaglutide[tiab] OR semaglutide[tiab] OR orforglipron[tiab] OR tirzepatide[tiab]
+)
+AND
+(
+  cancer*[tiab] OR malignan*[tiab] OR neoplas*[tiab] OR
+  carcinoma*[tiab] OR tumor*[tiab] OR tumour*[tiab] OR sarcoma*[tiab]
+)

@@ -1,0 +1,75 @@
+---
+title: "PubMed Data Checks"
+author: "Yiyi Zhou"
+date: "2026-11-30"
+format:
+  pdf:
+    toc: true
+    geometry: margin=1in
+    fontsize: 11pt
+---
+
+## Run summary
+
+- Report date: 2026-11-30
+- Search time: 2026-12-01 04:16:09 UTC
+- Run folder: run-20261201T041606Z-VYMFLJ
+- Articles found: 2420
+- Articles processed: 2420
+- Pilot run: FALSE
+- Run status: complete
+
+## Automated checks
+
+| Check                              | Result              |
+|------------------------------------|---------------------|
+| Full run completed                 | Passed              |
+| Article count matches search count | Passed              |
+| No missing PMIDs                   | Passed              |
+| No duplicate PMIDs                 | Passed              |
+| All titles present                 | Needs investigation |
+| Links match PMIDs                  | Passed              |
+
+Some checks need follow-up. See the table above.
+
+## Missing values
+
+| Field                    | Missing | Percentage |
+|--------------------------|--------:|-----------:|
+| title                    |       5 |       0.2% |
+| abstract                 |     111 |       4.6% |
+| publication_year         |       0 |       0.0% |
+| journal                  |      18 |       0.7% |
+| first_author_affiliation |      61 |       2.5% |
+| first_author_country     |     420 |      17.4% |
+| cancer_site              |    1225 |      50.6% |
+
+A blank value means the pipeline did not extract or assign it. The information may still be available in the article.
+
+## Cancer-site labels
+
+| Status                                     | Articles |
+|--------------------------------------------|---------:|
+| Histology mentioned; no site identified    |       58 |
+| No site identified; abstract unavailable   |       52 |
+| Overall-cancer wording; no site identified |        3 |
+| Site identified                            |     1195 |
+| Unclassified; no site matched              |     1112 |
+
+A paper can have more than one cancer-site label. Labels reflect mentions in the title, abstract, or MeSH terms. They do not distinguish primary cancer from metastatic involvement. Background mentions can also receive a label.
+
+## Team review
+
+Manual review is pending. We plan to review all articles, starting with missing fields and cancer sites the rules did not identify. We will also check existing labels and record any corrections.
+
+Files for review:
+
+- `articles.csv`: all articles and extracted fields.
+- `unclassified_sites.csv`: articles without a cancer-site label.
+- `cancer_site_evidence.csv`: the text or MeSH term behind each label.
+
+Keep the original files unchanged. Record corrections in a separate table with the PMID, field, corrected value, source, reviewer, and date. Leave values unknown when the available information is not enough.
+
+## Next steps
+
+Share the CSV files with the team, agree on corrections, and update the dashboard data after review.

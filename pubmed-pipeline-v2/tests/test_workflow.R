@@ -1,0 +1,21 @@
+# Verify that rebuilding preserves review decisions and separates pending papers.
+source("R/helpers.R")
+out <- tempfile("pubmed-workflow-")
+run <- file.path(out, "runs", "test")
+dir.create(file.path(out, "cache"), recursive = TRUE)
+dir.create(run, recursive = TRUE)
+for (id in c("101", "102")) {
+  writeLines(paste0('<PubmedArticle><MedlineCitation><PMID>',id,'</PMID><Article><ArticleTitle>GLP-1 breast cancer</ArticleTitle></Article></MedlineCitation></PubmedArticle>'), file.path(out,"cache",paste0(id,".xml")))
+}
+writeLines(c("101","102"),file.path(run,"selected_pmids.txt"))
+write_json(list(status="fetched",pilot_mode=TRUE),file.path(run,"manifest.json"),auto_unbox=TRUE)
+review_path <- file.path(out,"review.csv")
+write_csv(tibble(pmid="101",decision="include",reason="Test fixture"),review_path)
+before <- tools::md5sum(review_path)
+status <- system2(file.path(R.home("bin"),"Rscript"),c("scripts/build.R",shQuote(out),shQuote(run)),stdout=TRUE,stderr=TRUE)
+if (!is.null(attr(status,"status"))) stop(paste(status,collapse="\n"))
+stopifnot(identical(before,tools::md5sum(review_path)))
+new <- read_csv(file.path(run,"screening_new.csv"), col_types=cols(.default=col_character()))
+included <- read_csv(file.path(run,"dashboard_reviewed.csv"),col_types=cols(.default=col_character()))
+stopifnot(nrow(new)==1, new$pmid=="102", nrow(included)==1, included$pmid=="101")
+message("Workflow test passed: decisions preserved; only new PMID flagged.")
