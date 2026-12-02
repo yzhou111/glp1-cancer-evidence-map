@@ -1,4 +1,4 @@
-# Organ/site classification v2. Source after helpers' packages are loaded.
+# Organ/site classification v3 (title/abstract only). Source after helpers' packages are loaded.
 # These rules identify site-linked mentions, not confirmed primary tumor sites.
 # Bare organ names and cancer/tumor/neoplasm without a site never assign a site.
 site_organs <- c(
@@ -56,35 +56,6 @@ site_aliases <- c(
   "Adrenal cancer" = "\\badrenocortical carcinomas?\\b",
   "Bone cancer" = "\\bosteosarcomas?\\b"
 )
-# Exact MeSH descriptors only; generic histology labels do not imply an organ.
-site_mesh <- c(
- "Lung Neoplasms"="Lung cancer", "Bronchial Neoplasms"="Lung cancer",
- "Breast Neoplasms"="Breast cancer", "Prostatic Neoplasms"="Prostate cancer",
- "Pancreatic Neoplasms"="Pancreatic cancer", "Colorectal Neoplasms"="Colorectal cancer",
- "Colonic Neoplasms"="Colorectal cancer", "Rectal Neoplasms"="Colorectal cancer",
- "Thyroid Neoplasms"="Thyroid cancer", "Liver Neoplasms"="Liver cancer",
- "Carcinoma, Hepatocellular"="Liver cancer", "Stomach Neoplasms"="Stomach cancer",
- "Esophageal Neoplasms"="Esophageal cancer", "Kidney Neoplasms"="Kidney cancer",
- "Carcinoma, Renal Cell"="Kidney cancer", "Urinary Bladder Neoplasms"="Bladder cancer",
- "Ovarian Neoplasms"="Ovarian cancer", "Endometrial Neoplasms"="Endometrial/uterine cancer",
- "Uterine Neoplasms"="Endometrial/uterine cancer", "Uterine Cervical Neoplasms"="Cervical cancer",
- "Mouth Neoplasms"="Oral cavity cancer", "Tongue Neoplasms"="Oral cavity cancer",
- "Gingival Neoplasms"="Oral cavity cancer", "Pharyngeal Neoplasms"="Pharyngeal cancer",
- "Oropharyngeal Neoplasms"="Pharyngeal cancer", "Nasopharyngeal Neoplasms"="Pharyngeal cancer",
- "Hypopharyngeal Neoplasms"="Pharyngeal cancer", "Laryngeal Neoplasms"="Laryngeal cancer",
- "Head and Neck Neoplasms"="Head and neck cancer", "Brain Neoplasms"="Brain/CNS cancer",
- "Central Nervous System Neoplasms"="Brain/CNS cancer", "Spinal Cord Neoplasms"="Brain/CNS cancer",
- "Skin Neoplasms"="Skin cancer", "Gallbladder Neoplasms"="Gallbladder cancer",
- "Bile Duct Neoplasms"="Bile duct cancer", "Cholangiocarcinoma"="Bile duct cancer",
- "Duodenal Neoplasms"="Small intestine cancer", "Jejunal Neoplasms"="Small intestine cancer",
- "Ileal Neoplasms"="Small intestine cancer", "Anus Neoplasms"="Anal cancer",
- "Testicular Neoplasms"="Testicular cancer", "Penile Neoplasms"="Penile cancer",
- "Vulvar Neoplasms"="Vulvar cancer", "Vaginal Neoplasms"="Vaginal cancer",
- "Adrenal Gland Neoplasms"="Adrenal cancer", "Adrenocortical Carcinoma"="Adrenal cancer",
- "Bone Neoplasms"="Bone cancer", "Osteosarcoma"="Bone cancer",
- "Soft Tissue Neoplasms"="Soft tissue cancer"
-)
-
 # This separate descriptive field prevents assigning histology to an organ.
 histology_patterns <- c(
  "Melanoma"="\\bmelanomas?\\b", "Lymphoma"="\\blymphomas?\\b",
@@ -101,6 +72,7 @@ normalize_cancer_text <- function(text) {
 # Return both multi-label sites and one auditable row for each matched expression.
 # No substring is matched across title/abstract boundaries.
 classify_cancer_sites <- function(title, abstract, mesh = character()) {
+  # mesh is accepted for backward compatibility but intentionally ignored.
   empty <- tibble::tibble(cancer_site=character(), source=character(), matched_text=character())
   patterns <- c(site_patterns, site_aliases)
   organ_union <- paste0("(?:", paste(unname(site_organs),collapse="|"), ")")
@@ -121,9 +93,7 @@ classify_cancer_sites <- function(title, abstract, mesh = character()) {
     }) |> purrr::list_rbind()
     dplyr::bind_rows(empty,direct,listed)
   }) |> purrr::list_rbind()
-  mh <- intersect(mesh, names(site_mesh))
-  rows <- dplyr::bind_rows(rows, tibble::tibble(cancer_site=unname(site_mesh[mh]),
-    source=rep("MeSH",length(mh)), matched_text=mh)) |> dplyr::distinct()
+  rows <- dplyr::distinct(rows)
   # A broad head/neck label is suppressed when a specific subsite is available.
   if (any(rows$cancer_site %in% c("Oral cavity cancer","Pharyngeal cancer","Laryngeal cancer"))) {
     rows <- dplyr::filter(rows, cancer_site != "Head and neck cancer")

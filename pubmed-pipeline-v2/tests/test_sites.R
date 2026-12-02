@@ -18,7 +18,7 @@ expect_sites("Cervical lymph nodes and lymphoma",character())
 expect_sites("Melanoma and sarcoma",character())
 expect_sites("Skin melanoma", "Skin cancer") # Explicit site plus histology.
 expect_sites("Breast, lung and prostate cancers",c("Breast cancer","Lung cancer","Prostate cancer"))
-expect_sites("Generic title", "Breast cancer", "Breast Neoplasms")
+expect_sites("Generic title", character(), "Breast Neoplasms")
 expect_sites("Generic title",character(), "Melanoma")
 expect_sites("Hypothyroid function and cancer",character())
 stopifnot(classify("Overall cancer risk")$overall)

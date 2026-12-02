@@ -5,10 +5,10 @@ run <- file.path(out, "runs", "test")
 dir.create(file.path(out, "cache"), recursive = TRUE)
 dir.create(run, recursive = TRUE)
 for (id in c("101", "102")) {
-  writeLines(paste0('<PubmedArticle><MedlineCitation><PMID>',id,'</PMID><Article><ArticleTitle>GLP-1 breast cancer</ArticleTitle></Article></MedlineCitation></PubmedArticle>'), file.path(out,"cache",paste0(id,".xml")))
+  writeLines(paste0('<PubmedArticle><MedlineCitation><PMID>',id,'</PMID><Article><ArticleTitle>GLP-1 breast cancer cancer carcinoma neoplasm tumor</ArticleTitle></Article></MedlineCitation></PubmedArticle>'), file.path(out,"cache",paste0(id,".xml")))
 }
 writeLines(c("101","102"),file.path(run,"selected_pmids.txt"))
-write_json(list(status="fetched",pilot_mode=TRUE),file.path(run,"manifest.json"),auto_unbox=TRUE)
+write_json(list(status="fetched",pilot_mode=TRUE,selected_count=2,search_count=2),file.path(run,"manifest.json"),auto_unbox=TRUE)
 review_path <- file.path(out,"review.csv")
 write_csv(tibble(pmid="101",decision="include",reason="Test fixture"),review_path)
 before <- tools::md5sum(review_path)
