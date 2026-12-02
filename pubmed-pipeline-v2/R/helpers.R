@@ -63,6 +63,7 @@ match_country <- function(affiliation) {
 }
 
 source("R/cancer_sites.R")
+source("R/revised_rules.R")
 
 # Use only assigned Publication Types, not abstract-based design inference.
 design_label <- function(pt) {
@@ -81,7 +82,9 @@ parse_article <- function(record) {
   article <- if (book) base else paste0(base, "/Article")
   pmid <- node_text(record, paste0(base, "/PMID"))
   title <- node_text(record, paste0(article, "/ArticleTitle"))
-  abstract <- join_values(texts(record, paste0(article, "/Abstract/AbstractText")))
+  # Preserve repeated words/sections when counting occurrences; omit XML labels.
+  sections <- xml_text(xml_find_all(record,paste0(article,"/Abstract/AbstractText")),trim=TRUE)
+  abstract <- if(length(sections) && any(nzchar(str_trim(sections)))) paste(sections,collapse="\n") else NA_character_
   mesh <- texts(record, "./MedlineCitation/MeshHeadingList/MeshHeading/DescriptorName")
   pt <- texts(record, paste0(article, "/PublicationTypeList/PublicationType"))
   first <- xml_find_first(record, paste0(article, "/AuthorList/Author[1]"))
@@ -100,17 +103,22 @@ parse_article <- function(record) {
   year <- suppressWarnings(as.integer(str_extract(year_raw, "\\b[12][0-9]{3}\\b")))
   if (is.na(year)) year_source <- NA_character_
   journal <- node_text(record, paste0(article, "/Journal/Title"))
-  classification <- classify_cancer_sites(title, abstract, mesh)
+  original_country <- match_country(affiliation)
+  country <- resolve_country(affiliation, original_country)
+  classification <- classify_cancer_sites(title, abstract)
   types <- classification$sites
   ev <- classification$evidence
   evidence <- if (nrow(ev)) paste0(ev$cancer_site, " [", ev$source, "]: ", ev$matched_text) else character()
   tibble(pmid = pmid, title = title, link = paste0("https://pubmed.ncbi.nlm.nih.gov/", pmid, "/"),
     publication_year = year, year_source = year_source, journal = journal,
     record_type = xml_name(record), first_author = author, first_author_affiliation = affiliation,
-    first_author_country = match_country(affiliation), country_method = "Explicit names in first-listed author's affiliations; dictionary v1",
+    first_author_country = country$country,
+    country_before_fallback = original_country, country_method = country$method,
+    country_evidence = country$evidence,
+    country_filled_by_fallback = is.na(original_country) && !is.na(country$country),
     cancer_type_mentions = if (length(types)) join_values(types) else "Unclassified",
     cancer_site = join_values(types), site_classification_status = classification$status,
-    cancer_site_rule_version = "organ-site-v2", overall_cancer_wording = classification$overall,
+    cancer_site_rule_version = "organ-site-v3-text-only", overall_cancer_wording = classification$overall,
     histology_mentions = join_values(classification$histology),
     cancer_type_evidence = join_values(evidence), study_design_indexed = design_label(pt),
     publication_types = join_values(pt), mesh_terms = join_values(mesh), abstract = abstract)

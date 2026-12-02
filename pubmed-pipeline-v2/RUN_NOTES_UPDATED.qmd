@@ -1,0 +1,72 @@
+---
+title: "PubMed Data Checks: Updated Rules"
+author: "Yiyi Zhou"
+date: "2026-12-01"
+format:
+  pdf:
+    toc: false
+    geometry: margin=0.8in
+    fontsize: 10pt
+---
+
+## Run summary
+
+The same 2420 articles were reprocessed; no new search was run. 530 remain after the new filters.
+
+- Original search: 2026-12-01 04:16:09 UTC
+- Rebuilt: 2026-12-02 04:18:40 UTC
+- Rules: `text-only-min5-us-states-v3`
+
+## Updated rules
+
+1. Match cancer sites from titles and abstracts only. Keep MeSH as reference data, but do not use it for matching.
+2. Keep articles with at least 5 total cancer-term occurrences across title and abstract. Count repeated words, not distinct terms.
+3. Fill missing first-author countries from US abbreviations or state/address clues. Keep existing country values and save the evidence for each fill.
+4. Remove articles with missing titles before exporting the final table.
+
+The counted prefixes are cancer, malignan, neoplas, carcinoma, tumor, tumour, and sarcoma. Only word-start matches count. The API query already uses [tiab]; the frequency filter runs locally after download.
+
+## Article counts
+
+| Step | Articles |
+|---|---:|
+| Retrieved unique articles | 2420 |
+| Removed: missing title | 5 |
+| Removed: fewer than five occurrences (after title filter) | 1885 |
+| Retained articles | 530 |
+
+## Automated checks
+
+| Check | Result |
+|---|---|
+| Full run completed | Passed |
+| Retrieved count matches search | Passed |
+| Filter counts add up | Passed |
+| No missing or duplicate retained PMIDs | Passed |
+| All retained titles present | Passed |
+| All retained counts meet threshold | Passed |
+| Site evidence uses title/abstract only | Passed |
+| Existing country values unchanged | Passed |
+
+## Missing values in retained articles
+
+| Field | Missing | Percent |
+|---|---:|---:|
+| Abstract | 0 | 0% |
+| Publication year | 0 | 0% |
+| Journal | 2 | 0.4% |
+| First-author affiliation | 10 | 1.9% |
+| First-author country | 58 | 10.9% |
+| Cancer-site label | 154 | 29.1% |
+
+## Country updates
+
+Across all 2420 retrieved articles, missing countries fell from 420 to 296. The fallback filled 124 records; 27 of those remain after filtering.
+
+State-based fills are inferred and should be checked. Ambiguous state abbreviations require a ZIP code; Georgia requires an extra US address clue.
+
+## Review files and next steps
+
+Share articles.csv and cancer_site_evidence.csv. Use filter_audit.csv to check counts and exclusions, and country_improvements.csv to check country fills. Keep the earlier run unchanged.
+
+The team reviewed the earlier output and requested these changes. The revised labels and country fills still need manual checking. The five-occurrence filter can remove relevant short abstracts. Cancer-site labels remain mentions, not confirmed primary sites.

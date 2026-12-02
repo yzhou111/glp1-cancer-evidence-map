@@ -1,0 +1,26 @@
+source("R/helpers.R")
+stopifnot(count_cancer_terms("Cancer cancers malignant malignancy neoplasms") == 5L)
+stopifnot(count_cancer_terms("tumour tumors carcinoma sarcoma") == 4L)
+stopifnot(count_cancer_terms(NA_character_)==0L)
+# Count prefixes only: do not silently add suffix matches or MeSH occurrences.
+stopifnot(count_cancer_terms("adenocarcinoma lymphoma anticancer") == 0L)
+x <- apply_article_rules(tibble(pmid=c("1","2","3","4"),
+ title=c("Cancer", "Cancer", NA_character_,"   "),
+ abstract=c("cancer tumor malignancy neoplasm", "cancer tumor malignancy", "cancer cancer cancer cancer cancer", "cancer cancer cancer cancer cancer")))
+stopifnot(x$cancer_mentions_total[1]==5,x$retained_by_rules[1],!x$retained_by_rules[2],
+ !x$retained_by_rules[3],!x$retained_by_rules[4],x$exclusion_reason[3]=="Missing title")
+stopifnot(length(classify_cancer_sites("Generic paper","Generic abstract", "Breast Neoplasms")$sites)==0)
+expect_us <- function(text) stopifnot(resolve_country(text,NA_character_)$country=="United States")
+expect_us("School of Medicine, Boston, Massachusetts.")
+expect_us("Hospital, Baltimore, MD 21205")
+expect_us("Hospital, Boston, MA.")
+expect_us("Hospital, Portland, OR 97201")
+expect_us("Hospital, USA")
+expect_us("Hospital, U.S.A.")
+expect_us("Hospital, US")
+expect_us("Hospital, Atlanta, Georgia")
+stopifnot(is.na(resolve_country("Investigations IN cancer OR diabetes",NA_character_)$country))
+stopifnot(is.na(resolve_country("University, Tbilisi, Georgia",NA_character_)$country))
+stopifnot(resolve_country("University of Washington, Vancouver, Canada","Canada")$country=="Canada")
+stopifnot(is.na(resolve_country(NA_character_,NA_character_)$country))
+message("Revised-rule tests passed.")
