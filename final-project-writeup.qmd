@@ -1,0 +1,39 @@
+---
+title: "Final Group Project:GLP-1 and Cancer Evidence Map"
+subtitle: "Statistical Programming Paradigms and Workflows (BSPH 140.777)"
+author: "Old BAAAY"
+format:
+  pdf:
+    documentclass: article
+    papersize: letter
+    geometry:
+      - margin=0.8in
+    fontsize: 11pt
+    linestretch: 1.05
+    colorlinks: false
+    toc: false
+header-includes:
+  - |
+    \usepackage{etoolbox}
+    \usepackage{needspace}
+    \BeforeBeginEnvironment{Shaded}{\par\noindent\begin{minipage}{\linewidth}}
+    \AfterEndEnvironment{Shaded}{\end{minipage}}
+engine: knitr
+execute:
+  echo: true
+  warning: false
+---
+
+• Question and context: What question did you investigate? What were your original goals, and what did you accomplish? How does your project relate to previous work?
+
+• Data: Where did the data come from? How did you collect, organize, and prepare them? What limitations affect their interpretation?
+
+• Methods and integration: Which programming paradigms did you use, why were they appropriate, and how did the components work together?
+
+• Product and results: What does the product do? What are the main findings or capabilities? Include the deployed product link and clear figures or examples.
+
+• Verification: How did you check that the code and product work as intended? For a machine learning component, explain how you evaluated performance.
+
+• Challenges and limitations: What technical challenges arose, how did you address them, and what remains incomplete or uncertain?
+
+• Contributions and lessons learned: What did each team member contribute, and what would you change or extend with more time?
