@@ -9,10 +9,8 @@ library(bslib)
 library(dplyr)
 library(tidyr)
 library(stringr)
-library(ggplot2)
 library(plotly)
 library(DT)
-library(forcats)
 
 # ---- Configuration ---------------------------------------------------------
 
@@ -58,6 +56,51 @@ extract_country <- function(affil) {
   # If it looks like a zip code or state abbreviation, return NA
   ifelse(str_detect(country, "^[0-9]+$") | nchar(country) <= 2, NA_character_, country)
 }
+
+# ---- Drill-down helpers ----------------------------------------------------
+
+# TRUE for each row whose pipe-delimited column contains `value` exactly
+has_value <- function(df, col, value) {
+  vapply(str_split(df[[col]], "\\|"),
+         function(v) value %in% str_trim(v),
+         logical(1))
+}
+
+# Shared table layout used by the Data tab and the drill-down modal
+records_table <- function(df) {
+  df |>
+    select(title, pmid, year, journal, first_author_clean,
+           cancer_type_mentions, publication_types) |>
+    rename(Title = title, PMID = pmid, Year = year, Journal = journal,
+           Author = first_author_clean,
+           `Cancer Types` = cancer_type_mentions,
+           `Pub Types` = publication_types) |>
+    datatable(filter = "top", rownames = FALSE,
+              options = list(scrollX = TRUE, pageLength = 15))
+}
+
+# Horizontal ranking bar chart. df must have columns `key` and `n`.
+bar_h <- function(df, source, xlab) {
+  df <- arrange(df, n)   # ascending so the largest bar is at the top
+  plot_ly(df, x = ~n, y = ~key, type = "bar", orientation = "h",
+          key = ~key, source = source,
+          marker = list(color = PRIMARY_COLOR)) |>
+    layout(xaxis = list(title = xlab),
+           yaxis = list(title = "", automargin = TRUE,
+                        categoryorder = "array", categoryarray = df$key)) |>
+    config(displaylogo = FALSE)
+}
+
+# Vertical bar chart. df must have columns `key` and `n`.
+bar_v <- function(df, source, xlab, ylab) {
+  plot_ly(df, x = ~key, y = ~n, type = "bar",
+          key = ~key, source = source,
+          marker = list(color = PRIMARY_COLOR)) |>
+    layout(xaxis = list(title = xlab, type = "category"),
+           yaxis = list(title = ylab)) |>
+    config(displaylogo = FALSE)
+}
+
 
 # ---- Prepare data ----------------------------------------------------------
 
@@ -178,17 +221,14 @@ ui <- page_sidebar(
         plot_card("Cancer types per publication", "cancers_per_pub", height = "300px")
       ),
       plot_card("Cancer type co-occurrence matrix (top types)",
-                "cancer_cooccurrence", height = "400px")
+                "cancer_cooccurrence", height = "500px")
     ),
     
     # -- Journals -------------------------------------------------------------
     nav_panel(
       "Journals",
-      layout_column_wrap(
-        width = 1 / 2, fill = FALSE, heights_equal = "row",
-        plot_card("Top journals", "top_journals", height = "650px"),
-        plot_card("Publication types", "pub_types", height = "650px")
-      )
+      plot_card("Top journals", "top_journals", height = "400px"),
+      plot_card("Publication types", "pub_types", height = "400px")
     ),
     
     # -- Authors --------------------------------------------------------------
@@ -239,11 +279,9 @@ server <- function(input, output, session) {
     req(nrow(df) > 0)
     yrs <- range(df$year, na.rm = TRUE)
     
-    # Unique cancer types (exploded)
     all_cancers <- explode_pipe(df, "cancer_type_mentions", CANCER_SEP) |>
       distinct(.value) |> pull(.value) |> sort()
     
-    # Unique pub types (exploded)
     all_pubtypes <- explode_pipe(df, "publication_types", PUBTYPE_SEP) |>
       distinct(.value) |> pull(.value) |> sort()
     
@@ -272,8 +310,6 @@ server <- function(input, output, session) {
     if (length(input$sel_journals))
       df <- df |> filter(journal %in% input$sel_journals)
     
-    # Cancer-type filter: keep rows whose cancer_type_mentions contain
-    # at least one of the selected types
     if (length(input$sel_cancers)) {
       pattern <- paste0("(?i)", paste(input$sel_cancers, collapse = "|"))
       df <- df |> filter(str_detect(cancer_type_mentions, pattern))
@@ -286,6 +322,33 @@ server <- function(input, output, session) {
     
     df
   })
+  
+  # ---- Drill-down infrastructure -------------------------------------------
+  drill_data <- reactiveVal(NULL)
+  
+  output$drill_table <- renderDT(records_table(drill_data()))
+  
+  # Show a modal with the records behind a clicked data point
+  show_records <- function(title, df) {
+    drill_data(df)
+    showModal(modalDialog(
+      title = sprintf("%s (%d records)", title, nrow(df)),
+      DTOutput("drill_table"),
+      size = "xl", easyClose = TRUE,
+      footer = modalButton("Close")
+    ))
+  }
+  
+  # Attach a click handler to a plot.
+  # `matcher(ed, df)` receives the click event and the filtered data and
+  # returns list(title = ..., data = <matching rows>).
+  on_click_drill <- function(source, matcher) {
+    observeEvent(event_data("plotly_click", source = source), {
+      ed  <- event_data("plotly_click", source = source)
+      res <- matcher(ed, filtered())
+      show_records(res$title, res$data)
+    })
+  }
   
   # ---- KPIs ----------------------------------------------------------------
   output$kpi_n <- renderText({
@@ -310,70 +373,88 @@ server <- function(input, output, session) {
   
   # ---- Trends tab ----------------------------------------------------------
   output$pubs_year <- renderPlotly({
-    df <- filtered() |> count(year, name = "n")
-    p <- ggplot(df, aes(year, n,
-                        text = paste0(year, ": ", n, " pubs"))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Year", y = "Publications") +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+    df <- filtered() |> count(year, name = "n") |> rename(key = year)
+    bar_v(df, source = "pubs_year", xlab = "Year", ylab = "Publications")
+  })
+  on_click_drill("pubs_year", function(ed, df) {
+    yr <- ed$key
+    list(title = paste("Publications in", yr),
+         data  = df[which(df$year == yr), ])
   })
   
   output$pubs_cumul <- renderPlotly({
     df <- filtered() |> count(year, name = "n") |>
       arrange(year) |> mutate(cumul = cumsum(n))
-    p <- ggplot(df, aes(year, cumul, group = 1,
-                        text = paste0(year, ": ", cumul, " cumulative"))) +
-      geom_line(color = PRIMARY_COLOR, linewidth = 1) +
-      geom_point(color = PRIMARY_COLOR) +
-      labs(x = "Year", y = "Cumulative publications") +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+    plot_ly(df, x = ~year, y = ~cumul, type = "scatter",
+            mode = "lines+markers", key = ~year, source = "pubs_cumul",
+            line = list(color = PRIMARY_COLOR),
+            marker = list(color = PRIMARY_COLOR)) |>
+      layout(xaxis = list(title = "Year"),
+             yaxis = list(title = "Cumulative publications")) |>
+      config(displaylogo = FALSE)
+  })
+  on_click_drill("pubs_cumul", function(ed, df) {
+    yr <- ed$x
+    list(title = paste("Publications up to", yr),
+         data  = df[which(df$year <= yr), ])
   })
   
   output$cancer_year_heatmap <- renderPlotly({
-    # Explode cancer types, keep top N
     long <- explode_pipe(filtered(), "cancer_type_mentions", CANCER_SEP) |>
       filter(.value != "Unclassified")
     top_types <- long |> count(.value, sort = TRUE) |>
       head(input$top_n) |> pull(.value)
-    mat <- long |>
-      filter(.value %in% top_types) |>
-      count(year, .value, name = "n") |>
-      complete(year, .value, fill = list(n = 0))
-    p <- ggplot(mat, aes(x = year, y = fct_reorder(.value, n, .fun = sum),
-                         fill = n,
-                         text = paste0(.value, " (", year, "): ", n))) +
-      geom_tile(color = "white") +
-      scale_fill_gradient(low = "white", high = PRIMARY_COLOR) +
-      labs(x = "Year", y = NULL, fill = "Pubs") +
-      theme_minimal() +
-      theme(axis.text.y = element_text(size = 9))
-    ggplotly(p, tooltip = "text")
+    validate(need(length(top_types) > 0, "No cancer types to display."))
+    
+    years <- sort(unique(filtered()$year))
+    lev   <- rev(top_types)   # most frequent at the top
+    cnt   <- long |> filter(.value %in% top_types) |> count(year, .value, name = "n")
+    
+    m <- matrix(0, nrow = length(lev), ncol = length(years),
+                dimnames = list(lev, years))
+    m[cbind(match(cnt$.value, lev), match(cnt$year, years))] <- cnt$n
+    
+    plot_ly(x = years, y = lev, z = m, type = "heatmap",
+            # colors = c("#ffffff", PRIMARY_COLOR), #original color scale
+            colorscale = 'Blues', reversescale = TRUE, #new color scale
+            source = "cancer_year",
+            colorbar = list(title = "Pubs")) |>
+      layout(xaxis = list(title = "Year"), yaxis = list(title = "")) |>
+      config(displaylogo = FALSE)
+  })
+  on_click_drill("cancer_year", function(ed, df) {
+    yr <- ed$x
+    ct <- ed$y
+    list(title = paste0(ct, " publications in ", yr),
+         data  = df[which(df$year == yr &
+                            has_value(df, "cancer_type_mentions", ct)), ])
   })
   
   # ---- Cancer Types tab ----------------------------------------------------
   output$top_cancers <- renderPlotly({
     df <- explode_pipe(filtered(), "cancer_type_mentions", CANCER_SEP) |>
       count(.value, name = "n", sort = TRUE) |>
-      head(input$top_n)
-    p <- ggplot(df, aes(n, fct_reorder(.value, n),
-                        text = paste0(.value, ": ", n))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Mentions", y = NULL) +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+      head(input$top_n) |>
+      rename(key = .value)
+    bar_h(df, source = "top_cancers", xlab = "Mentions")
+  })
+  on_click_drill("top_cancers", function(ed, df) {
+    ct <- ed$key
+    list(title = paste("Publications mentioning", ct),
+         data  = df[has_value(df, "cancer_type_mentions", ct), ])
   })
   
   output$cancers_per_pub <- renderPlotly({
-    df <- filtered() |>
-      count(n_cancer_types, name = "n")
-    p <- ggplot(df, aes(factor(n_cancer_types), n,
-                        text = paste0(n_cancer_types, " types: ", n, " pubs"))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Cancer types mentioned per publication", y = "Publications") +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+    df <- filtered() |> count(n_cancer_types, name = "n") |>
+      rename(key = n_cancer_types)
+    bar_v(df, source = "cancers_per_pub",
+          xlab = "Cancer types mentioned per publication",
+          ylab = "Publications")
+  })
+  on_click_drill("cancers_per_pub", function(ed, df) {
+    k <- ed$key
+    list(title = paste("Publications with", k, "cancer type(s)"),
+         data  = df[which(df$n_cancer_types == k), ])
   })
   
   output$cancer_cooccurrence <- renderPlotly({
@@ -382,46 +463,57 @@ server <- function(input, output, session) {
       select(pmid, .value)
     top_types <- long |> count(.value, sort = TRUE) |>
       head(min(input$top_n, 20)) |> pull(.value)
-    long <- long |> filter(.value %in% top_types)
+    validate(need(length(top_types) > 0, "No cancer types to display."))
     
-    # Self-join to get co-occurrence pairs
-    pairs <- inner_join(long, long, by = "pmid", relationship = "many-to-many") |>
-      filter(.value.x <= .value.y) |>
-      count(.value.x, .value.y, name = "n")
+    long  <- filter(long, .value %in% top_types)
+    pairs <- inner_join(long, long, by = "pmid",
+                        relationship = "many-to-many") |>
+      count(a = .value.x, b = .value.y, name = "n")
     
-    p <- ggplot(pairs, aes(.value.x, .value.y, fill = n,
-                           text = paste0(.value.x, " & ", .value.y, ": ", n))) +
-      geom_tile(color = "white") +
-      scale_fill_gradient(low = "#f7f7f7", high = SECONDARY_COLOR) +
-      labs(x = NULL, y = NULL, fill = "Co-occur") +
-      theme_minimal() +
-      theme(axis.text.x = element_text(angle = 45, hjust = 1, size = 8),
-            axis.text.y = element_text(size = 8))
-    ggplotly(p, tooltip = "text")
+    lev <- rev(top_types)
+    m <- matrix(0, nrow = length(lev), ncol = length(lev),
+                dimnames = list(lev, lev))
+    m[cbind(match(pairs$a, lev), match(pairs$b, lev))] <- pairs$n
+    
+    plot_ly(x = lev, y = lev, z = m, type = "heatmap",
+            # colors = c("#f7f7f7", SECONDARY_COLOR), #original color scale
+            colorscale = 'RdBu', #new color scale
+            source = "cooccurrence",
+            colorbar = list(title = "Number of papers\nwhere cancer types\nco-occur")) |>
+      layout(xaxis = list(title = "", tickangle = -45),
+             yaxis = list(title = "")) |>
+      config(displaylogo = FALSE)
+  })
+  on_click_drill("cooccurrence", function(ed, df) {
+    a <- ed$x
+    b <- ed$y
+    list(title = paste0("Publications mentioning both ", a, " and ", b),
+         data  = df[which(has_value(df, "cancer_type_mentions", a) &
+                            has_value(df, "cancer_type_mentions", b)), ])
   })
   
   # ---- Journals tab --------------------------------------------------------
   output$top_journals <- renderPlotly({
     df <- filtered() |> count(journal, name = "n", sort = TRUE) |>
-      head(input$top_n)
-    p <- ggplot(df, aes(n, fct_reorder(journal, n),
-                        text = paste0(journal, ": ", n))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Publications", y = NULL) +
-      theme_minimal() +
-      theme(axis.text.y = element_text(size = 8))
-    ggplotly(p, tooltip = "text")
+      head(input$top_n) |> rename(key = journal)
+    bar_h(df, source = "top_journals", xlab = "Publications")
+  })
+  on_click_drill("top_journals", function(ed, df) {
+    j <- ed$key
+    list(title = paste("Publications in", j),
+         data  = df[which(df$journal == j), ])
   })
   
   output$pub_types <- renderPlotly({
     df <- explode_pipe(filtered(), "publication_types", PUBTYPE_SEP) |>
-      count(.value, name = "n", sort = TRUE)
-    p <- ggplot(df, aes(n, fct_reorder(.value, n),
-                        text = paste0(.value, ": ", n))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Count", y = NULL) +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+      count(.value, name = "n", sort = TRUE) |>
+      rename(key = .value)
+    bar_h(df, source = "pub_types", xlab = "Count")
+  })
+  on_click_drill("pub_types", function(ed, df) {
+    p <- ed$key
+    list(title = paste("Publication type:", p),
+         data  = df[has_value(df, "publication_types", p), ])
   })
   
   # ---- Authors tab ---------------------------------------------------------
@@ -429,52 +521,36 @@ server <- function(input, output, session) {
     df <- filtered() |>
       filter(!is.na(first_author_clean), first_author_clean != "") |>
       count(first_author_clean, name = "n", sort = TRUE) |>
-      head(input$top_n)
-    p <- ggplot(df, aes(n, fct_reorder(first_author_clean, n),
-                        text = paste0(first_author_clean, ": ", n))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "First-author publications", y = NULL) +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+      head(input$top_n) |> rename(key = first_author_clean)
+    bar_h(df, source = "top_authors", xlab = "First-author publications")
+  })
+  on_click_drill("top_authors", function(ed, df) {
+    a <- ed$key
+    list(title = paste("First author:", a),
+         data  = df[which(df$first_author_clean == a), ])
   })
   
   output$top_countries <- renderPlotly({
     df <- filtered() |>
       filter(!is.na(country), country != "") |>
       count(country, name = "n", sort = TRUE) |>
-      head(input$top_n)
-    p <- ggplot(df, aes(n, fct_reorder(country, n),
-                        text = paste0(country, ": ", n))) +
-      geom_col(fill = PRIMARY_COLOR) +
-      labs(x = "Publications", y = NULL) +
-      theme_minimal()
-    ggplotly(p, tooltip = "text")
+      head(input$top_n) |> rename(key = country)
+    bar_h(df, source = "top_countries", xlab = "Publications")
+  })
+  on_click_drill("top_countries", function(ed, df) {
+    co <- ed$key
+    list(title = paste("Publications from", co),
+         data  = df[which(df$country == co), ])
   })
   
-  # ---- Data table ----------------------------------------------------------
+  # ---- Data tab ------------------------------------------------------------
   output$table <- renderDT({
-    filtered() |>
-      select(title, pmid, year, journal, first_author_clean,
-             cancer_type_mentions, publication_types) |>
-      rename(Author = first_author_clean,
-             Year   = year,
-             Journal = journal,
-             `Cancer Types` = cancer_type_mentions,
-             `Pub Types` = publication_types,
-             PMID = pmid,
-             Title = title) |>
-      datatable(
-        filter   = "top",
-        rownames = FALSE,
-        options  = list(scrollX = TRUE, pageLength = 15),
-        escape   = FALSE
-      )
+    records_table(filtered())
   })
   
   # ---- Download ------------------------------------------------------------
   output$download <- downloadHandler(
-    filename = function() paste0("filtered_publications_",
-                                 Sys.Date(), ".tsv"),
+    filename = function() paste0("filtered_publications_", Sys.Date(), ".tsv"),
     content  = function(file) {
       write.table(filtered(), file, sep = "\t",
                   row.names = FALSE, quote = TRUE)
