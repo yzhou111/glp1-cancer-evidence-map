@@ -12,6 +12,9 @@ library(stringr)
 library(plotly)
 library(DT)
 
+source("affiliation-countries.R", local = TRUE)
+source("affiliation-map.R", local = TRUE)
+
 # ---- Configuration ---------------------------------------------------------
 
 CANCER_SEP <- "\\|"
@@ -39,24 +42,6 @@ explode_pipe <- function(df, col, sep = "\\|") {
     filter(.value != "")
 }
 
-# Extract country from affiliation (heuristic: last segment after last comma)
-extract_country <- function(affil) {
-  # Remove email addresses first
-  affil <- str_remove_all(affil, "\\S+@\\S+")
-  # Remove "Electronic address:..." tail
-  
-  affil <- str_remove(affil, "Electronic address:.*$")
-  # Take the first affiliation if pipe-delimited
-  affil <- str_split_i(affil, "\\|", 1)
-  # Grab text after the last comma
-  country <- str_trim(str_extract(affil, "[^,]+$"))
-  # Remove trailing periods, zip codes, etc.
-  country <- str_remove_all(country, "\\.$")
-  country <- str_trim(country)
-  # If it looks like a zip code or state abbreviation, return NA
-  ifelse(str_detect(country, "^[0-9]+$") | nchar(country) <= 2, NA_character_, country)
-}
-
 # ---- Drill-down helpers ----------------------------------------------------
 
 # TRUE for each row whose pipe-delimited column contains `value` exactly
@@ -67,16 +52,20 @@ has_value <- function(df, col, value) {
 }
 
 # Shared table layout used by the Data tab and the drill-down modal
-records_table <- function(df) {
-  df |>
+records_table <- function(df, show_affiliations = FALSE) {
+  records <- df |>
     select(title, pmid, year, journal, first_author_clean,
            cancer_type_mentions, publication_types) |>
     rename(Title = title, PMID = pmid, Year = year, Journal = journal,
            Author = first_author_clean,
            `Cancer Types` = cancer_type_mentions,
-           `Pub Types` = publication_types) |>
-    datatable(filter = "top", rownames = FALSE,
-              options = list(scrollX = TRUE, pageLength = 15))
+           `Pub Types` = publication_types)
+  if (show_affiliations) {
+    records <- tibble::add_column(records, `First-author affiliation` = df$first_author_affiliation,
+                          .after = "Author")
+  }
+  datatable(records, filter = "top", rownames = FALSE,
+            options = list(scrollX = TRUE, pageLength = 15))
 }
 
 # Horizontal ranking bar chart. df must have columns `key` and `n`.
@@ -111,7 +100,7 @@ prepare_data <- function(df) {
   if ("publication_year" %in% names(df) && !"year" %in% names(df))
     df <- rename(df, year = publication_year)
   
-  df |>
+  df <- df |>
     mutate(
       year      = suppressWarnings(as.integer(year)),
       pmid      = as.character(pmid),
@@ -124,17 +113,27 @@ prepare_data <- function(df) {
         is.na(publication_types) | trimws(publication_types) == "",
         "Unspecified", trimws(publication_types)),
       first_author = trimws(first_author),
-      # Normalise "Last | First" to "First Last"
-      first_author_clean = sapply(
+      # Preserve the dashboard's family-name-first display convention.
+      first_author_clean = vapply(
         str_split(first_author, "\\|"),
         function(parts) {
           parts <- str_trim(parts)
-          if (length(parts) == 2) paste(parts[2], parts[1]) else paste(parts, collapse = " ")
-        }),
-      country = extract_country(first_author_affiliation),
+          parts <- parts[!is.na(parts) & nzchar(parts)]
+          if (!length(parts)) return(NA_character_)
+          if (length(parts) == 2) paste(rev(parts), collapse = " ") else paste(parts, collapse = " ")
+        }, character(1), USE.NAMES = FALSE),
       n_cancer_types = str_count(cancer_type_mentions, "\\|") + 1L
     ) |>
     filter(!is.na(year))
+
+  # Resolve once per upload. One paper can belong to several affiliation countries.
+  locations <- affiliation_countries(df)
+  by_record <- factor(locations$row_id, levels = seq_len(nrow(df)))
+  df$.country_codes <- unname(split(locations$iso3, by_record))
+  df$country <- vapply(split(locations$country, by_record), function(names) {
+    if (length(names)) paste(names, collapse = " | ") else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+  df
 }
 
 # ---- Built-in sample (first rows from the user's data) ---------------------
@@ -183,7 +182,7 @@ ui <- page_sidebar(
              "publication_types. Pipe-delimited multi-values supported."),
     hr(),
     uiOutput("filters"),
-    sliderInput("top_n", "Top N in ranking charts",
+    sliderInput("top_n", "Top N in rankings",
                 min = 5, max = 50, value = 15, step = 5),
     hr(),
     downloadButton("download", "Download filtered data")
@@ -234,11 +233,21 @@ ui <- page_sidebar(
     # -- Authors --------------------------------------------------------------
     nav_panel(
       "Authors",
-      layout_column_wrap(
-        width = 1 / 2, fill = FALSE, heights_equal = "row",
-        plot_card("Most prolific first authors", "top_authors", height = "650px"),
-        plot_card("Top countries / regions (from affiliation)", "top_countries",
-                  height = "650px")
+      div(class = "d-flex flex-column gap-3",
+        card(full_screen = TRUE,
+          card_header("First-author affiliations by country or region"),
+          card_body(
+            p(class = "small text-muted mb-1",
+              "Hover over a country to enlarge it. Click to see its first authors and publications."),
+            div(style = "height: clamp(280px, 52vh, 560px);",
+                plotlyOutput("world_map", height = "100%")),
+            textOutput("map_coverage", container = function(...) tags$small(class = "text-muted", ...))
+          )
+        ),
+        card(full_screen = TRUE, fill = FALSE,
+          card_header("Most prolific first authors"),
+          card_body(fillable = FALSE, DTOutput("top_authors", width = "100%", fill = FALSE))
+        )
       )
     ),
     
@@ -326,13 +335,17 @@ server <- function(input, output, session) {
   # ---- Drill-down infrastructure -------------------------------------------
   drill_data <- reactiveVal(NULL)
   
-  output$drill_table <- renderDT(records_table(drill_data()))
+  output$drill_table <- renderDT({
+    drill <- req(drill_data())
+    records_table(drill$rows, show_affiliations = drill$show_affiliations)
+  })
   
   # Show a modal with the records behind a clicked data point
-  show_records <- function(title, df) {
-    drill_data(df)
+  show_records <- function(title, df, show_affiliations = FALSE) {
+    drill_data(list(rows = df, show_affiliations = show_affiliations))
     showModal(modalDialog(
-      title = sprintf("%s (%d records)", title, nrow(df)),
+      title = sprintf("%s (%d %s)", title, nrow(df),
+                      if (nrow(df) == 1L) "record" else "records"),
       DTOutput("drill_table"),
       size = "xl", easyClose = TRUE,
       footer = modalButton("Close")
@@ -517,32 +530,89 @@ server <- function(input, output, session) {
   })
   
   # ---- Authors tab ---------------------------------------------------------
-  output$top_authors <- renderPlotly({
-    df <- filtered() |>
-      filter(!is.na(first_author_clean), first_author_clean != "") |>
-      count(first_author_clean, name = "n", sort = TRUE) |>
-      head(input$top_n) |> rename(key = first_author_clean)
-    bar_h(df, source = "top_authors", xlab = "First-author publications")
+  # Count an article once per country and once per author, including after filtering.
+  author_records <- reactive({
+    filtered() |>
+      mutate(.paper_id = coalesce(na_if(trimws(pmid), ""), paste0("row:", row_number())))
   })
-  on_click_drill("top_authors", function(ed, df) {
-    a <- ed$key
-    list(title = paste("First author:", a),
-         data  = df[which(df$first_author_clean == a), ])
+
+  mapped_papers <- reactive({
+    rows <- author_records()
+    tibble(.paper_id = rep(rows$.paper_id, lengths(rows$.country_codes)),
+           iso3 = as.character(unlist(rows$.country_codes, use.names = FALSE))) |>
+      distinct(.paper_id, iso3)
   })
-  
-  output$top_countries <- renderPlotly({
-    df <- filtered() |>
-      filter(!is.na(country), country != "") |>
-      count(country, name = "n", sort = TRUE) |>
-      head(input$top_n) |> rename(key = country)
-    bar_h(df, source = "top_countries", xlab = "Publications")
+
+  output$world_map <- renderPlotly({
+    countries <- mapped_papers() |>
+      count(iso3, name = "papers") |>
+      mutate(country = affiliation_country_name(iso3))
+    affiliation_world_map(countries)
   })
-  on_click_drill("top_countries", function(ed, df) {
-    co <- ed$key
-    list(title = paste("Publications from", co),
-         data  = df[which(df$country == co), ])
+
+  output$map_coverage <- renderText({
+    sprintf("%d of %d publications have a mapped first-author affiliation.",
+            n_distinct(mapped_papers()$.paper_id), n_distinct(author_records()$.paper_id))
   })
-  
+
+  show_author_records <- function(title, rows) {
+    # A repeated PMID can carry more than one affiliation in an uploaded file.
+    papers <- rows |>
+      group_by(.paper_id) |>
+      mutate(first_author_affiliation = paste(unique(na.omit(first_author_affiliation)),
+                                              collapse = " | ")) |>
+      ungroup() |>
+      distinct(.paper_id, .keep_all = TRUE)
+    show_records(title, papers, show_affiliations = TRUE)
+  }
+
+  observeEvent(input$affiliation_country, {
+    code <- input$affiliation_country
+    req(is.character(code), length(code) == 1L, grepl("^[A-Z]{3}$", code))
+    rows <- author_records()
+    affiliated <- vapply(rows$.country_codes, function(codes) code %in% codes, logical(1))
+    name <- coalesce(affiliation_country_name(code), code)
+    show_author_records(paste("Publications from", name), rows[affiliated, , drop = FALSE])
+  })
+
+  output$top_authors <- renderDT({
+    ranks <- author_records() |>
+      filter(!is.na(first_author_clean), nzchar(first_author_clean)) |>
+      group_by(first_author_clean) |>
+      summarise(
+        Publications = n_distinct(.paper_id),
+        `Countries / regions` = paste(sort(affiliation_country_name(
+          unique(as.character(unlist(.country_codes, use.names = FALSE))))), collapse = ", "),
+        `Latest year` = last(year, order_by = year),
+        .groups = "drop"
+      ) |>
+      mutate(Rank = min_rank(desc(Publications)),
+             `Countries / regions` = if_else(`Countries / regions` == "", "—", `Countries / regions`)) |>
+      arrange(Rank, first_author_clean) |>
+      head(req(input$top_n))
+
+    # Send the author's name so sorting or paging never changes the click target.
+    ranks <- ranks |>
+      mutate(`First author` = vapply(first_author_clean, function(author) {
+        as.character(tags$button(type = "button", class = "author-publications btn btn-link p-0 text-start",
+                                 author))
+      }, character(1))) |>
+      select(Rank, `First author`, Publications, `Countries / regions`, `Latest year`)
+    datatable(ranks, rownames = FALSE, escape = -2, selection = "none",
+      options = list(dom = "tip", pageLength = 10, scrollX = TRUE, order = list(),
+                     language = list(emptyTable = "No first authors match these filters.")),
+      callback = JS("table.on('click', 'button.author-publications', function () {
+        Shiny.setInputValue('affiliation_author', this.textContent, {priority: 'event'});
+      });")
+    )
+  }, server = FALSE)
+
+  observeEvent(input$affiliation_author, {
+    rows <- author_records() |> filter(first_author_clean == input$affiliation_author)
+    req(nrow(rows) > 0)
+    show_author_records(paste("Publications by", input$affiliation_author), rows)
+  })
+
   # ---- Data tab ------------------------------------------------------------
   output$table <- renderDT({
     records_table(filtered())
@@ -552,7 +622,7 @@ server <- function(input, output, session) {
   output$download <- downloadHandler(
     filename = function() paste0("filtered_publications_", Sys.Date(), ".tsv"),
     content  = function(file) {
-      write.table(filtered(), file, sep = "\t",
+      write.table(select(filtered(), -.country_codes), file, sep = "\t",
                   row.names = FALSE, quote = TRUE)
     }
   )
