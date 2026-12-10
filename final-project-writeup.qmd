@@ -24,16 +24,135 @@ execute:
   warning: false
 ---
 
+# Question and Context
+
 • Question and context: What question did you investigate? What were your original goals, and what did you accomplish? How does your project relate to previous work?
 
-• Data: Where did the data come from? How did you collect, organize, and prepare them? What limitations affect their interpretation?
+# Data
 
-• Methods and integration: Which programming paradigms did you use, why were they appropriate, and how did the components work together?
+## Data source and collection
+
+We retrieved publications from PubMed through the NCBI E-utilities API on December 1, 2026 (UTC). Our search required at least one GLP-1-related term and at least one cancer-related term. We used the Title/Abstract field (`[tiab]`) and wildcard matching (`*`) to capture different word endings, such as *malignant* and *malignancy*. We placed no restrictions on publication year, language, or study design.
+
+Our full PubMed search query was:
+
+``` text
+(
+  "glp-1"[tiab] OR "glp1"[tiab] OR
+  "glucagon-like peptide-1"[tiab] OR
+  "glucagon-like peptide 1"[tiab] OR
+  exenatide[tiab] OR liraglutide[tiab] OR
+  lixisenatide[tiab] OR dulaglutide[tiab] OR
+  semaglutide[tiab] OR orforglipron[tiab] OR
+  tirzepatide[tiab]
+)
+AND
+(
+  cancer*[tiab] OR malignan*[tiab] OR neoplas*[tiab] OR
+  carcinoma*[tiab] OR tumor*[tiab] OR tumour*[tiab] OR
+  sarcoma*[tiab]
+)
+```
+
+We used ESearch to retrieve PubMed IDs (PMIDs) and EFetch to download article records in XML batches. We removed duplicate PMIDs and stored the raw records locally so we could revise and rerun our extraction rules without repeating the API search.
+
+## Data preparation and matching rules
+
+We organized the data into one row per publication, including the PMID, PubMed link, title, abstract, publication year, journal, publication type, first author, affiliation, country, and cancer sites.
+
+We applied the following rules to prepare the final dataset:
+
+- **Article selection:** After retrieval, we used regular expressions in R to count occurrences of the cancer-related word stems listed above. We retained articles with at least five total occurrences across the title and abstract combined, including repeated mentions of the same term. We also excluded records with missing titles.
+
+- **Cancer-site classification:** We used regular expressions covering 31 anatomical sites to identify phrases such as “breast cancer” and “pancreatic ductal adenocarcinoma.” We matched titles and abstracts only, excluding MeSH terms. A publication could receive multiple cancer-site labels.
+
+- **Country assignment:** We extracted country information from the first author's affiliation. When the country was missing, we checked for US abbreviations, state names, and postal address patterns.
+
+## Manual review and refinement
+
+In our initial extraction, 50.6% of the 2,420 articles had no identified cancer site. We randomly selected five records with unmatched fields and compared them with the original PubMed records to investigate why.
+
+We found that some articles mentioned cancer only in passing, for example, when stating that patients with cancer were excluded from a study. MeSH terms could also lead to misleading cancer-site assignments. In addition, some US-based affiliations listed only a state name or abbreviation, leaving the country field unmatched.
+
+These findings led us to introduce the five-occurrence threshold, exclude MeSH terms from cancer-site matching, and expand the country matching rules (Table 1). We reprocessed the same 2,420 records and randomly selected another five articles to check whether the revised rules worked as intended.
+
+**Table 1. Article selection workflow**
+
+| Processing step                         | Articles |
+|:----------------------------------------|---------:|
+| Unique publications retrieved           |    2,420 |
+| Excluded due to missing titles          |        5 |
+| Excluded due to fewer than five matches |    1,885 |
+| **Final dataset**                       |  **530** |
+
+The revised country rules reduced missing first-author country information from 17.4% to 12.2% across all 2,420 records. Among the 530 retained articles, 10.9% lacked a country assignment and 29.1% lacked a cancer-site label. Some articles discussed cancer in general without specifying an anatomical site.
+
+## Scope and limitations
+
+The five-occurrence threshold helps exclude articles that mention cancer only briefly, but it may also exclude relevant publications with short abstracts. Cancer-site labels reflect mentions in the text and may include background references or metastatic sites. First-author country reflects institutional affiliation and may differ from where the study took place.
+
+# Methods and Integration
+
+We combined functional programming in R with command-line computing in Bash to collect, process, and visualize the PubMed data.
+
+## **Functional programming in R**
+
+We broke the data extraction process into reusable functions, each handling a specific task. For example, `count_cancer_terms()` counts cancer-related terms, `classify_cancer_sites()` identifies anatomical sites, and `resolve_country()` assigns missing country information based on affiliation text.
+
+We used `purrr::map()` to apply the same parsing function to each PubMed record and `map_int()` to count cancer-related terms across titles and abstracts. This allowed us to revise individual matching rules and reprocess all 2,420 records without rewriting the rest of the pipeline.
+
+We also used reusable functions in the Shiny dashboard. For example, `prepare_data()` cleans and standardizes uploaded data, `explode_pipe()` separates multiple cancer-site labels into individual rows, and `affiliation_world_map()` generates the interactive map. These functions are called within Shiny's reactive workflow so that the visualizations update when users change the filters.
+
+## **Command-line computing**
+
+We used Bash scripts to automate the data collection and processing workflow. Instead of running each R script separately, we used `update_data.sh` to execute `fetch.R` and `build.R` in sequence through `Rscript`.
+
+The script accepts three command-line arguments: the search query file, the output directory, and the maximum number of articles to retrieve. This allowed us to test the pipeline on five articles before running the full search.
+
+``` bash
+# Pilot run with five articles
+bash update_data.sh config/query.txt data 5
+
+# Full run
+bash update_data.sh config/query.txt data 0
+```
+
+After revising our matching rules, we used `rerun_rules.sh` to reprocess the locally cached XML records and run automated data quality checks. This saved time, reduced repeated API requests, and allowed us to compare the two sets of rules using the same publications.
+
+Both scripts create a separate timestamped directory for each run and use `tee` to display progress in the terminal while saving a copy of the output to log files. We also used `set -euo pipefail` to stop the workflow when a command fails or an undefined variable is encountered.
+
+## **Integration with the Shiny dashboard**
+
+The final `articles.csv` connects the data pipeline to the dashboard. We developed the geographic map and the other dashboard components separately and combined them into one Shiny application.
+
+Shiny's reactive functions update the charts, map, summary statistics, and article tables when users change the selected publication years, cancer types, journals, or publication types. We used `plotly` for interactive visualizations, `DT` for searchable tables, and JavaScript to handle hovering and clicking on the map. Users can click a chart or country to view the underlying publications.
+
+The dashboard counts each publication once per cancer site and affiliation country, allowing articles with multiple labels or affiliations to appear in more than one category.
+
+# Product and Results
 
 • Product and results: What does the product do? What are the main findings or capabilities? Include the deployed product link and clear figures or examples.
 
+# Verification
+
 • Verification: How did you check that the code and product work as intended? For a machine learning component, explain how you evaluated performance.
 
+# Challenges and Limitations
+
 • Challenges and limitations: What technical challenges arose, how did you address them, and what remains incomplete or uncertain?
+
+## Challenges
+
+??
+
+## Limitations
+
+- **Article selection:** We chose a threshold of five cancer-term mentions based on our initial review. This may exclude relevant articles with short abstracts. We did not test how different thresholds would affect the results.
+
+- **Limited manual validation:** We manually checked five articles before and five after revising the rules. This helped us identify issues, but a larger sample would be needed to assess classification accuracy.
+
+- **Interpretation of results:** The dashboard shows how much research has been published on each cancer site. Since we did not assess study quality or extract effect estimates, we cannot draw conclusions about whether GLP-1 use increases or decreases cancer risk.
+
+# Contributions and lessons learned
 
 • Contributions and lessons learned: What did each team member contribute, and what would you change or extend with more time?
