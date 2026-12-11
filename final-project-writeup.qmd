@@ -26,7 +26,33 @@ execute:
 
 # Question and Context
 
-• Question and context: What question did you investigate? What were your original goals, and what did you accomplish? How does your project relate to previous work?
+## Context
+
+GLP-1 receptor agonists, such as semaglutide, liraglutide and tirzepatide, are now widely used for type 2 diabetes and obesity, both of which are associated with higher risk of cancer. There is growing interest and emerging evidence on the effects of GLP-1 therapies on incident cancer risk. Studies range from basic mechanisms to clinical outcomes [1-5], but the results have been mixed. Observational cohorts have reported findings that differ by cancer type, including lower risk of several obesity-related cancers [1-3], while a meta-analysis of 48 randomized trials concluded that these drugs may have little or no effect on obesity-related cancer risk [6]. The studies also differ in design, population and country.
+
+The field is growing quickly. New data on GLP-1 receptor agonists and cancer appear regularly in general medical and specialty journals, including *JAMA*, *JAMA Oncology*, *JAMA Network Open*, *Annals of Internal Medicine*, *JACC: CardioOncology*, *Gynecologic Oncology* and *Journal of Clinical Oncology*. In our dataset, 294 of 530 articles (55%) were published in 2024 or later.
+
+Because of the volume of new work, it is difficult for those interested in the field to stay current on the literature. We identified two major groups of individuals who may benefit from a practical tool that summarizes this literature. Clinicians who prescribe GLP-1 receptor agonists, or who care for patients with or at risk of cancer, need to keep up with new evidence to counsel and treat patients. Researchers planning new studies need to know what has already been published for a given cancer, which study designs have been used, and where evidence is missing, so they can design studies that build on existing work. PubMed returns a ranked list of papers but does not show how the literature is distributed, and systematic reviews take months to complete and go out of date quickly.
+
+## Question
+
+Our question was: how is the published literature on GLP-1 receptor agonists and cancer distributed across cancer types, article types, publication years, journals and countries, and where are the gaps?
+
+To address this, we used metadata from PubMed to build an interactive Shiny dashboard. Users can filter the literature, see how much has been published on each cancer type, and open the articles behind each count. The dashboard describes how much research has been published on each topic. It does not assess study quality or estimate whether GLP-1 receptor agonists raise or lower cancer risk.
+
+## Original goals and what we accomplished
+
+In our proposal, we planned to collect PubMed records through the NCBI E-utilities API, screen titles and abstracts, classify each article by cancer type, study design, drug and first-author country, and build a deployed dashboard with a heat map of cancer type by study design.
+
+We built the data pipeline as planned. It retrieved 2,420 records, cached the raw XML, and used Bash scripts to run the R steps in order, so the rules can be revised and rerun without a new search. All team members screened titles and abstracts. After reviewing early output, we also added an automated rule that keeps articles with at least five cancer-term mentions, and we checked the revised rules on random samples of records. The final dataset includes 530 articles. The dashboard filters them by publication year, cancer type, journal and publication type. It shows publication trends, a heat map of cancer type by year, a cancer type co-occurrence matrix and a world map of first-author countries, and each chart links to the underlying articles.
+
+Two parts changed from the proposal. We did not build a study design classifier. The dashboard uses PubMed publication types instead, which do not label many original studies, so we replaced the planned cancer type by study design heat map with a cancer type by year heat map. We also did not add a drug filter.
+
+## Relation to previous work
+
+Most previous work on this topic estimates the association of GLP-1 receptor agonists with cancer risk, either in individual studies [1-3] or in systematic reviews and meta-analyses [6]. These studies answer narrow questions in depth but do not describe the literature as a whole. Evidence maps take a different approach: they systematically search a broad field and summarize what kinds of studies exist, rather than pooling effect estimates [7]. Our project follows that approach.
+
+Bibliometric analyses, which count and map publications in a field, have been published for GLP-1 receptor agonist research in other areas, such as cardiovascular disease [8]. The closest to our topic maps GLP-1 receptor agonist research across metabolic liver disease and hepatocellular carcinoma [9], but it covers a single cancer. We did not find an analysis or tool that maps the GLP-1 receptor agonist literature across all cancer types. Our project covers 31 cancer sites in one dataset, so users can compare how much research each cancer has received and see which have been studied least. PubMed itself filters by publication type, journal and date, but not by cancer type. Our dashboard adds cancer-type filtering and allows users to click and access the articles included in each chart.
 
 # Data
 
@@ -156,3 +182,16 @@ The dashboard counts each publication once per cancer site and affiliation count
 # Contributions and lessons learned
 
 • Contributions and lessons learned: What did each team member contribute, and what would you change or extend with more time?
+
+
+# References
+
+1. Dai H, Li Y, Lee YA, et al. GLP-1 receptor agonists and cancer risk in adults with obesity. *JAMA Oncol*. 2025;11(10):1186-1193. doi:10.1001/jamaoncol.2025.2681
+2. Tatum KL, Dahman B, Stevenson A, et al. Survival and recurrence with GLP-1 receptor agonists in breast cancer. *JAMA Netw Open*. 2026;9(5):e2612133. doi:10.1001/jamanetworkopen.2026.12133
+3. Yen TT, Hsieh TYJ, Lee GY, et al. GLP-1 receptor agonists plus progestins and endometrial cancer risk in nonmalignant uterine diseases. *JAMA Netw Open*. 2026;9(2):e2558205. doi:10.1001/jamanetworkopen.2025.58205
+4. Yabut JM, Drucker DJ. Glucagon-like peptide-1 medicines and cancer. *Nat Cancer*. 2026;7(2):260-271. doi:10.1038/s43018-025-01110-1
+5. Mannucci E, Dicembrini I. Glucagon-like peptide 1 receptor agonists and cancer risk: the good, the bad and the unknown. *Nat Rev Clin Oncol*. 2026;23(6):459-470. doi:10.1038/s41571-026-01135-0
+6. Ko A, Chang YC, Bahar F, et al. Risk for cancer with glucagon-like peptide-1 receptor agonists and dual agonists: a systematic review and meta-analysis. *Ann Intern Med*. 2026;179(2):216-229. doi:10.7326/ANNALS-25-02237
+7. Miake-Lye IM, Hempel S, Shanman R, Shekelle PG. What is an evidence map? A systematic review of published evidence maps and their definitions, methods, and products. *Syst Rev*. 2016;5:28. doi:10.1186/s13643-016-0204-x
+8. Mahapatro A, Bozorgi A, Obulareddy SUJ, et al. Glucagon-like peptide-1 agonists in cardiovascular diseases: a bibliometric analysis from inception to 2023. *Ann Med Surg (Lond)*. 2024;86(11):6602-6618. doi:10.1097/MS9.0000000000002592
+9. Xie Y, Zhang X, Chen B. Mapping GLP-1 receptor agonist research across the MASLD-MASH-HCC continuum: a bibliometric and translational analysis. *Front Med (Lausanne)*. 2026;13:1913929. doi:10.3389/fmed.2026.1913929
