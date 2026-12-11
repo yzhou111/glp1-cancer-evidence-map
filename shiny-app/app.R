@@ -16,7 +16,12 @@ source("affiliation-countries.R", local = TRUE)
 source("affiliation-map.R", local = TRUE)
 
 # ---- Configuration ---------------------------------------------------------
-
+# Default data file. Override without editing code by setting the
+# environment variable PUB_DATA_FILE (useful when deploying).
+DEFAULT_FILE <- Sys.getenv(
+  "PUB_DATA_FILE",
+  unset = file.path("data", "articles.csv")
+)
 CANCER_SEP <- "\\|"
 PUBTYPE_SEP <- "\\|"
 AFFIL_SEP <- "\\|"
@@ -60,12 +65,56 @@ records_table <- function(df, show_affiliations = FALSE) {
            Author = first_author_clean,
            `Cancer Types` = cancer_type_mentions,
            `Pub Types` = publication_types)
+  
+  # Column indices are zero-based.
+  # Without affiliations: Title(0) PMID(1) Year(2) Journal(3) Author(4) Cancer(5) Pub(6)
+  # With affiliations:    Title(0) PMID(1) Year(2) Journal(3) Author(4) Affil(5) Cancer(6) Pub(7)
+  
   if (show_affiliations) {
-    records <- tibble::add_column(records, `First-author affiliation` = df$first_author_affiliation,
-                          .after = "Author")
+    records <- tibble::add_column(records,
+                                  `First-author affiliation` = df$first_author_affiliation,
+                                  .after = "Author")
+    col_defs <- list(
+      list(width = "350px", targets = 0,                              # Title
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:300px;\">' + data + '</div>'; }")),
+      list(width = "80px",  targets = 1),                             # PMID
+      list(width = "55px",  targets = 2),                             # Year
+      list(width = "180px", targets = 3),                             # Journal
+      list(width = "120px", targets = 4),                             # Author
+      list(width = "250px", targets = 5,                              # Affiliation
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:200px;\">' + data + '</div>'; }")),
+      list(width = "160px", targets = 6,                              # Cancer Types
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:140px;\">' + data + '</div>'; }")),
+      list(width = "160px", targets = 7,                              # Pub Types
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:140px;\">' + data + '</div>'; }"))
+    )
+  } else {
+    col_defs <- list(
+      list(width = "350px", targets = 0,                              # Title
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:300px;\">' + data + '</div>'; }")),
+      list(width = "80px",  targets = 1),                             # PMID
+      list(width = "55px",  targets = 2),                             # Year
+      list(width = "180px", targets = 3),                             # Journal
+      list(width = "120px", targets = 4),                             # Author
+      list(width = "160px", targets = 5,                              # Cancer Types
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:140px;\">' + data + '</div>'; }")),
+      list(width = "160px", targets = 6,                              # Pub Types
+           render = JS("function(data) { return '<div style=\"white-space:normal; min-width:140px;\">' + data + '</div>'; }"))
+    )
   }
-  datatable(records, filter = "top", rownames = FALSE,
-            options = list(scrollX = TRUE, pageLength = 15))
+  
+  datatable(
+    records,
+    filter   = "top",
+    rownames = FALSE,
+    escape   = FALSE,          # needed so the render JS <div>s are not escaped
+    options  = list(
+      scrollX    = TRUE,
+      pageLength = 15,
+      autoWidth  = FALSE,      # let columnDefs control widths
+      columnDefs = col_defs
+    )
+  )
 }
 
 # Horizontal ranking bar chart. df must have columns `key` and `n`.
@@ -136,22 +185,12 @@ prepare_data <- function(df) {
   df
 }
 
-# ---- Built-in sample (first rows from the user's data) ---------------------
-
-make_sample_data <- function() {
-  tribble(
-    ~title, ~pmid, ~publication_year, ~journal, ~first_author, ~first_author_affiliation, ~cancer_type_mentions, ~publication_types,
-    "Suitability of the ICH S1B(R1) weight-of-evidence framework to evaluate glucagon-like protein-1 receptor agonist (GLP-1RA) carcinogenicity risk.", "42800499", 2027L, "Regulatory toxicology and pharmacology : RTP", "Katherine A | Roach", "Gradient, 103 East Water Street, Charlottesville, VA, 22902, USA.", "Thyroid cancer", "Journal Article",
-    "Sodium-Glucose Cotransporter 2 Inhibitors and Cancer Risk in Patients With Type 2 Diabetes Mellitus.", "42538609", 2026L, "International journal of cancer", "Yuhao | Li", "Department of Epidemiology and Biostatistics, Peking University, Beijing, China.", "Thyroid cancer | Lung cancer", "Journal Article",
-    "Cancer risk with glucagon-like peptide-1 receptor agonists: An umbrella review of meta-analyses.", "43063527", 2026L, "Cancer epidemiology", "Fausto | Petrelli", "Oncology Unit, ASST Bergamo Ovest, Treviglio, Italy.", "Breast cancer | Pancreatic cancer | Colorectal cancer | Thyroid cancer | Liver cancer", "Journal Article | Systematic Review | Meta-Analysis | Review",
-    "Triaptosis-based biomimetic nanoparticle for oral squamous cell carcinoma lymph node metastasis.", "42985244", 2026L, "Materials today. Bio", "Zi-Zhan | Li", "School & Hospital of Stomatology, Wuhan University, Wuhan, 430079, China.", "Oral cavity cancer", "Journal Article",
-    "Role of glucagon-like peptide-1 receptor in cancer: Mechanisms and pharmacologic intervention (Review).", "42960434", 2026L, "Molecular medicine reports", "Feng | Jing", "Department of Pathology, Chongqing Geriatrics Hospital, Chongqing 400053, P.R. China.", "Unclassified", "Journal Article | Review",
-    "Comparison of lifestyle, surgery, and semaglutide for weight management in endometrial cancer.", "42495930", 2026L, "Journal of obstetrics and gynaecology", "Yuxuan | Wei", "Department of Obstetrics and Gynecology, Peking University People's Hospital, Beijing, China.", "Endometrial/uterine cancer", "Journal Article | Observational Study | Comparative Study",
-    "Context-dependent effects of GLP-1 receptor agonists in cancer.", "43108294", 2026L, "Molecular biomedicine", "Asif | Shahzad", "Department of Biochemistry, Kunming Medical University, Kunming, Yunnan, 650500, P.R. China.", "Lung cancer | Prostate cancer", "Journal Article | Review",
-    "Impact of GLP-1 Receptor Agonists on Head and Neck Cancer.", "43079591", 2026L, "International journal of cancer", "Thomas Yen-Ting | Chen", "Department of Otolaryngology, Kaohsiung Medical University, Kaohsiung, Taiwan.", "Head and neck cancer", "Journal Article",
-    "Diet and Endocrine Mechanisms Linking Obesity to Cancer.", "43092021", 2026L, "International journal of molecular sciences", "Patrizia | Maiorano", "Department of Medical Biotechnology, University of Siena, 53100 Siena, Italy.", "Colorectal cancer", "Journal Article | Review",
-    "Cardiovascular outcomes and mortality risk associated with GLP-1 RAs vs. SGLT-2 inhibitors in lung cancer.", "43068621", 2026L, "Lung cancer (Amsterdam, Netherlands)", "Hung-Wen | Cheng", "Institute of Medicine, Chung Shan Medical University, Taichung, Taiwan.", "Lung cancer", "Journal Article"
-  )
+# Read a TSV or CSV from a path. `name` is used only to detect the format.
+read_publications <- function(path, name = path) {
+  sep <- if (tolower(tools::file_ext(name)) == "csv") "," else "\t"
+  df  <- read.delim(path, sep = sep, stringsAsFactors = FALSE,
+                    quote = "\"", check.names = FALSE, strip.white = TRUE)
+  prepare_data(df)
 }
 
 # ---- UI --------------------------------------------------------------------
@@ -174,15 +213,14 @@ ui <- page_sidebar(
   
   sidebar = sidebar(
     width = 320,
-    fileInput("file", "Upload publications TSV / CSV",
+    fileInput("file", "Upload a different TSV / CSV (optional)",
               accept = c(".tsv", ".csv", ".txt")),
-    checkboxInput("use_sample", "Use built-in sample data", value = TRUE),
-    helpText("Expects columns: title, pmid, publication_year, journal, ",
-             "first_author, first_author_affiliation, cancer_type_mentions, ",
-             "publication_types. Pipe-delimited multi-values supported."),
+    textOutput("data_source"),
+    helpText("Leave empty to use the default file. Refresh the page to ",
+             "return to it after an upload."),
     hr(),
     uiOutput("filters"),
-    sliderInput("top_n", "Top N in rankings",
+    sliderInput("top_n", "Top N in ranking charts",
                 min = 5, max = 50, value = 15, step = 5),
     hr(),
     downloadButton("download", "Download filtered data")
@@ -268,18 +306,24 @@ ui <- page_sidebar(
 server <- function(input, output, session) {
   
   # ---- Data loading --------------------------------------------------------
-  raw_data <- reactive({
-    if (isTRUE(input$use_sample)) {
-      return(prepare_data(make_sample_data()))
+  # Priority: uploaded file > default file in data/ > built-in sample
+  data_source <- reactive({
+    if (!is.null(input$file)) {
+      list(label = paste("Uploaded:", input$file$name),
+           data  = read_publications(input$file$datapath, input$file$name))
+    } else if (file.exists(DEFAULT_FILE)) {
+      list(label = paste("Default file:", DEFAULT_FILE),
+           data  = read_publications(DEFAULT_FILE))
+    } else {
+      list(label = "Built-in sample (default file not found)",
+           data  = prepare_data(make_sample_data()))
     }
-    req(input$file)
-    
-    ext <- tools::file_ext(input$file$name)
-    sep <- if (ext == "csv") "," else "\t"
-    df <- read.delim(input$file$datapath, sep = sep,
-                     stringsAsFactors = FALSE, quote = "\"",
-                     check.names = FALSE, strip.white = TRUE)
-    prepare_data(df)
+  })
+  
+  raw_data <- reactive(data_source()$data)
+  
+  output$data_source <- renderText({
+    paste("Data source:", data_source()$label)
   })
   
   # ---- Dynamic filters -----------------------------------------------------
@@ -489,8 +533,7 @@ server <- function(input, output, session) {
     m[cbind(match(pairs$a, lev), match(pairs$b, lev))] <- pairs$n
     
     plot_ly(x = lev, y = lev, z = m, type = "heatmap",
-            # colors = c("#f7f7f7", SECONDARY_COLOR), #original color scale
-            colorscale = 'RdBu', #new color scale
+            colors = c("#f7f7f7", SECONDARY_COLOR), #original color scale
             source = "cooccurrence",
             colorbar = list(title = "Number of papers\nwhere cancer types\nco-occur")) |>
       layout(xaxis = list(title = "", tickangle = -45),
