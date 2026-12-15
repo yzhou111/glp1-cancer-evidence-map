@@ -415,7 +415,7 @@ server <- function(input, output, session) {
   })
   output$kpi_cancers <- renderText({
     n <- explode_pipe(filtered(), "cancer_type_mentions", CANCER_SEP) |>
-      select(cancer_type_mentions, .value) |>
+      select(.value) |>
       filter(.value != "Unclassified") |>
       n_distinct()
     format(n, big.mark = ",")
