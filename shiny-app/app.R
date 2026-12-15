@@ -206,19 +206,14 @@ plot_card <- function(title, id, height = "250px") {
 }
 
 ui <- page_sidebar(
-  title = "Publications Dashboard",
+  title = "GLP-1 Receptor Agonists and Cancer: A PubMed Evidence Map",
   theme = bs_theme(version = 5, bootswatch = "flatly",
                    primary = PRIMARY_COLOR),
   fillable = FALSE,   # <- lets the whole page scroll instead of squeezing cards
   
   sidebar = sidebar(
     width = 320,
-    fileInput("file", "Upload a different TSV / CSV (optional)",
-              accept = c(".tsv", ".csv", ".txt")),
-    textOutput("data_source"),
-    helpText("Leave empty to use the default file. Refresh the page to ",
-             "return to it after an upload."),
-    hr(),
+    helpText("Filter publications on year of publication, cancer type, or journal"),
     uiOutput("filters"),
     sliderInput("top_n", "Top N in ranking charts",
                 min = 5, max = 50, value = 15, step = 5),
@@ -306,25 +301,21 @@ ui <- page_sidebar(
 server <- function(input, output, session) {
   
   # ---- Data loading --------------------------------------------------------
-  # Priority: uploaded file > default file in data/ > built-in sample
   data_source <- reactive({
-    if (!is.null(input$file)) {
-      list(label = paste("Uploaded:", input$file$name),
-           data  = read_publications(input$file$datapath, input$file$name))
-    } else if (file.exists(DEFAULT_FILE)) {
-      list(label = paste("Default file:", DEFAULT_FILE),
-           data  = read_publications(DEFAULT_FILE))
+    if (file.exists(DEFAULT_FILE)) {
+      list(
+        data = read_publications(DEFAULT_FILE),
+        name = basename(DEFAULT_FILE)
+      )
     } else {
-      list(label = "Built-in sample (default file not found)",
-           data  = prepare_data(make_sample_data()))
+      list(
+        data = make_sample_data(),
+        name = "Built-in sample data (default file not found)"
+      )
     }
   })
   
   raw_data <- reactive(data_source()$data)
-  
-  output$data_source <- renderText({
-    paste("Data source:", data_source()$label)
-  })
   
   # ---- Dynamic filters -----------------------------------------------------
   output$filters <- renderUI({
@@ -365,7 +356,8 @@ server <- function(input, output, session) {
     
     if (length(input$sel_cancers)) {
       pattern <- paste0("(?i)", paste(input$sel_cancers, collapse = "|"))
-      df <- df |> filter(str_detect(cancer_type_mentions, pattern))
+      df <- df |>
+        filter(str_detect(cancer_type_mentions, pattern))
     }
     
     if (length(input$sel_pubtypes)) {
@@ -423,6 +415,7 @@ server <- function(input, output, session) {
   })
   output$kpi_cancers <- renderText({
     n <- explode_pipe(filtered(), "cancer_type_mentions", CANCER_SEP) |>
+      select(cancer_type_mentions, .value) |>
       filter(.value != "Unclassified") |>
       n_distinct()
     format(n, big.mark = ",")
