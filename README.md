@@ -18,7 +18,12 @@ We are building a Shiny dashboard to help researchers explore the published lite
 
 ## Product link
 
-TBD
+https://alex-lee.shinyapps.io/shiny-app/
+
+Publications can be filtered to the user's preferences based on publication year, cancer type, journal name, and publication type using the sidebar on the left-hand side of the screen. 
+All data on publications can be downloaded as a .tsv file, either before or after filtering. 
+Data points on all plots are also interactive to display all publications in a table relevant to that data point.
+
 
 ## How to reproduce the work
 
