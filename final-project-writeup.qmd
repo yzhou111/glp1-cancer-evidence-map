@@ -183,7 +183,17 @@ Each member of the team went through the dashboard and identified aspects that w
 
 ## Challenges
 
-??
+| Challenge | How we addressed it |
+|:----------------------------------------|:------------------------------------------------------------|
+| NCBI rate limits and failed requests during large downloads | Downloaded the 2,420 records in batches, used an API key (10 requests per second), and wrapped calls in `purrr::safely()` and `possibly()` so one failure did not stop a run. Cached the raw XML locally so the rules could be rerun without a new search. |
+| Inconsistent XML structure (missing abstracts or affiliations) | Wrote parsing functions that return NA for missing fields, and ran automated data quality checks on each rerun. |
+| Search returned many off-topic papers that mention cancer only in passing | All team members screened titles and abstracts. We then added an automated rule that keeps articles with at least five cancer-term mentions. After also removing five records without titles, 2,420 records became 530. |
+| Half of the records (50.6%) had no cancer site in the first extraction, and MeSH terms sometimes gave misleading sites | Compared five randomly selected records with PubMed, excluded MeSH terms, and matched 31 cancer sites using titles and abstracts only. We then checked five more articles under the revised rules. |
+| Study design is often not stated in PubMed metadata | Used PubMed publication types instead of building a study design classifier, and replaced the planned cancer type by study design heat map with cancer type by year. |
+| Some US affiliations listed only a state name or abbreviation, so the country was missing | Added checks for US abbreviations, state names and postal address patterns. Missing countries fell from 17.4% to 12.2% of all 2,420 records. |
+| The dashboard first over-counted cancer types because one article can list several | Corrected the code so that each cancer type is counted once, rather than each unique combination. |
+| App development depended on a pipeline that was not yet ready | Built the app on a simulated dataset with the same columns, then swapped in the real data. |
+| Merge conflicts and new tools for several members | Used branches and pull requests, `renv` to lock package versions, and shared a run order in the README. |
 
 ## Limitations
 
@@ -193,9 +203,59 @@ Each member of the team went through the dashboard and identified aspects that w
 
 - **Interpretation of results:** The dashboard shows how much research has been published on each cancer site. Since we did not assess study quality or extract effect estimates, we cannot draw conclusions about whether GLP-1 use increases or decreases cancer risk.
 
+- **PubMed only:** We did not search Embase, Scopus, trial registries or preprint servers, so some apparent evidence gaps may not be real.
+
+- **Search terms:** Our query did not include terms such as leukemia, lymphoma or melanoma, so articles that use only those words may be missing. Drugs outside our list were found only if the title or abstract also used a general GLP-1 term.
+
+## What remains incomplete or uncertain
+
+| Area | What remains incomplete or uncertain |
+|:-------------------------|:---------------------------------------------------------------------------|
+| Cancer-site labels | 29.1% of the 530 articles have no cancer-site label. Some discuss cancer in general, but we did not check how many were missed by our rules. |
+| Country | 10.9% of the 530 articles have no first-author country. |
+| Study design | PubMed publication types do not label many original studies, so the dashboard cannot show how evidence is spread across study designs. |
+| Drug-level detail | We did not add the planned drug filter, so users cannot compare individual GLP-1 drugs. |
+| Automated updates | The pipeline can be rerun with one script, but updates are not scheduled and new articles are not flagged. |
+| Testing coverage | We checked the dashboard mainly through manual review, with limited automated testing of the app. |
+
+
 # Contributions and lessons learned
 
 • Contributions and lessons learned: What did each team member contribute, and what would you change or extend with more time?
+## Team contributions
+
+| Member | Arm | Main contributions |
+|:--------------------|:------------------|:--------------------------------------------------------------|
+| Alex Lee (team leader) | Shiny app | Coordinated the team and timeline; designed the app layout; built visualization modules (evidence-map heat map, time trends); led integration of the data with the app and deployment. |
+| Arnold (Ruhe) Li | Shiny app | Built filters, the searchable article table with CSV download, and the country map; developed the app first on a simulated dataset, then switched it to the real data. |
+| Allison Peng | PMID collection | Designed and refined the PubMed search terms, expanding the drug-name list; wrote the E-utilities download workflow in batches within NCBI rate limits; screened titles for relevance. |
+| Yiyi Zhou | Data extraction and processing | Developed the full PubMed API workflow for data retrieval, XML parsing, and deduplication. Wrote reusable R functions and Bash scripts to automate data processing, cancer-site classification, and country extraction. Conducted manual review with Allison, refined matching rules, and implemented automated quality checks. Prepared the final dataset for dashboard development, maintained the GitHub repository, and drafted the Data, Methods and Integration, and Limitations sections of the final report. |
+| Beatrice Okrah | Data extraction | Helped with defining the classification rules for cancer sites from titles and abstracts. Took part in title and abstract screening, code review through pull requests and testing the dashboard.Documented the challenges,contributions,lessons (and some limitations) sections of the final report. |
+
+## What each member learned
+
+- **Alex Lee:** Structuring a Shiny app into reusable modules, connecting reactive filters to shared plot functions, and managing a five-person project with branches and pull requests.
+
+- **Arnold (Ruhe) Li:** Building interactive tables and maps with DT, plotly and leaflet, and designing an app against simulated data so front-end work did not wait on the pipeline.
+
+- **Allison Peng:** Writing reproducible PubMed queries, working with the E-utilities API through httr2, and balancing search sensitivity against precision.
+
+- **Yiyi Zhou:** Working with the PubMed API, parsing nested XML with xml2, applying reusable functions with purrr, and automating workflows with Bash. Also learned how manual review can help identify and improve imperfect matching rules.
+
+- **Beatrice Okrah:** Turning titles and abstracts into rule-based cancer-site labels, command-line pipelines with Bash and Rscript, reproducible environments, and collaborative Git workflows.
+
+## What we would change or extend with more time
+
+| Change or extension | What we would do |
+|:--------------------------------|:--------------------------------------------------------------------|
+| 1\. Add more databases | Include Embase, ClinicalTrials.gov and preprint servers, with de-duplication across sources. |
+| 2\. Improve classification | Manually validate a much larger sample, report precision and recall, and test how different cancer-term thresholds change the results. |
+| 3\. Add study design and drug filters | Build the study design classifier and drug filter from our proposal, which would allow the original cancer type by study design heat map. |
+| 4\. Use full text where available | Pull open-access full text from PubMed Central to classify design, population and outcomes more accurately. |
+| 5\. Record study direction and size | Add sample size and whether each study found higher, lower or no change in cancer risk, without pooling results. |
+| 6\. Automate updates | Schedule the pipeline to run monthly and flag new PMIDs for screening. |
+| 7\. Get user feedback | Test the app with clinicians and researchers and revise filters and views based on what they need. |
+| 8\. Strengthen testing and accessibility | Add end-to-end `shinytest2` tests and check colors and labels for accessibility. |
 
 
 # References
