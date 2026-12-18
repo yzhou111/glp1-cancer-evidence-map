@@ -27,4 +27,4 @@ Data points on all plots are also interactive to display all publications in a t
 
 ## How to reproduce the work
 
-TBD
+Clone this repository and install the required R packages listed in `shiny-app/app.R`. From the repository root, run `shiny::runApp("shiny-app")` in R to launch the dashboard using the included dataset of 530 publications. To reproduce the data collection and processing workflow from PubMed, follow the instructions in the [data pipeline README](pubmed-pipeline-v2/README.md). A new search may return different results as PubMed is updated.
