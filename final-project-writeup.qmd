@@ -28,7 +28,7 @@ execute:
 
 ## Context
 
-GLP-1 receptor agonists, such as semaglutide, liraglutide and tirzepatide, are now widely used for type 2 diabetes and obesity, both of which are associated with higher risk of cancer. There is growing interest and emerging evidence on the effects of GLP-1 therapies on incident cancer risk. Studies range from basic mechanisms to clinical outcomes [1-5], but the results have been mixed. Observational cohorts have reported findings that differ by cancer type, including lower risk of several obesity-related cancers [1-3], while a meta-analysis of 48 randomized trials concluded that these drugs may have little or no effect on obesity-related cancer risk [6]. The studies also differ in design, population and country.
+GLP-1 receptor agonists, such as semaglutide, liraglutide and tirzepatide, are now widely used for type 2 diabetes and obesity, both of which are associated with higher risk of cancer. There is growing interest and emerging evidence on the effects of GLP-1 therapies on incident cancer risk. Studies range from basic mechanisms to clinical outcomes \[1-5\], but the results have been mixed. Observational cohorts have reported findings that differ by cancer type, including lower risk of several obesity-related cancers \[1-3\], while a meta-analysis of 48 randomized trials concluded that these drugs may have little or no effect on obesity-related cancer risk \[6\]. The studies also differ in design, population and country.
 
 The field is growing quickly. New data on GLP-1 receptor agonists and cancer appear regularly in general medical and specialty journals, including *JAMA*, *JAMA Oncology*, *JAMA Network Open*, *Annals of Internal Medicine*, *JACC: CardioOncology*, *Gynecologic Oncology* and *Journal of Clinical Oncology*. In our dataset, 294 of 530 articles (55%) were published in 2024 or later.
 
@@ -50,9 +50,9 @@ Two parts changed from the proposal. We did not build a study design classifier.
 
 ## Relation to previous work
 
-Most previous work on this topic estimates the association of GLP-1 receptor agonists with cancer risk, either in individual studies [1-3] or in systematic reviews and meta-analyses [6]. These studies answer narrow questions in depth but do not describe the literature as a whole. Evidence maps take a different approach: they systematically search a broad field and summarize what kinds of studies exist, rather than pooling effect estimates [7]. Our project follows that approach.
+Most previous work on this topic estimates the association of GLP-1 receptor agonists with cancer risk, either in individual studies \[1-3\] or in systematic reviews and meta-analyses \[6\]. These studies answer narrow questions in depth but do not describe the literature as a whole. Evidence maps take a different approach: they systematically search a broad field and summarize what kinds of studies exist, rather than pooling effect estimates \[7\]. Our project follows that approach.
 
-Bibliometric analyses, which count and map publications in a field, have been published for GLP-1 receptor agonist research in other areas, such as cardiovascular disease [8]. The closest to our topic maps GLP-1 receptor agonist research across metabolic liver disease and hepatocellular carcinoma [9], but it covers a single cancer. We did not find an analysis or tool that maps the GLP-1 receptor agonist literature across all cancer types. Our project covers 31 cancer sites in one dataset, so users can compare how much research each cancer has received and see which have been studied least. PubMed itself filters by publication type, journal and date, but not by cancer type. Our dashboard adds cancer-type filtering and allows users to click and access the articles included in each chart.
+Bibliometric analyses, which count and map publications in a field, have been published for GLP-1 receptor agonist research in other areas, such as cardiovascular disease \[8\]. The closest to our topic maps GLP-1 receptor agonist research across metabolic liver disease and hepatocellular carcinoma \[9\], but it covers a single cancer. We did not find an analysis or tool that maps the GLP-1 receptor agonist literature across all cancer types. Our project covers 31 cancer sites in one dataset, so users can compare how much research each cancer has received and see which have been studied least. PubMed itself filters by publication type, journal and date, but not by cancer type. Our dashboard adds cancer-type filtering and allows users to click and access the articles included in each chart.
 
 # Data
 
@@ -158,16 +158,17 @@ The dashboard counts each publication once per cancer site and affiliation count
 # Product and Results
 
 ## **Overview**
+
 The Final product is an interactive Shiny dashboard (https://alex-lee.shinyapps.io/shiny-app/) that allows users to see all of the current literature that has been published that explore the interface between GLP1 receptor agonists and cancer. A unique feature of this dashboard is that everything is clickable to enhance interactivity and user-exploration. Clicking a data point on any plot will display a table with relevant publications with their titles, PMIDs, and other basic information about each publication.
 
 The `articles.csv` file generated from the data collection steps outlined above is loaded into the Shiny dashboard, and an initial set of statistics are displayed in value boxes at the top of the page, including the total number of publications, the range of years that these studies have been published, total number of unique first-authors, journals, and cancer types. By default, all 530 publications found by our search terms are displayed, but the user is able to filter based on publication year, cancer type, journal name, and publication type, and the summary statistics displayed in the value box will adjust accordingly. Users are also able to download the table of publications before or after applying any filters from the sidebar using the "Download filtered data" button.
 
-In addition to the summary statistics in the value boxes, there are 5 tabs that users can explore to interact with the data further:  
-- **Trends**: This tab gives big picture trends on GLP1/cancer publications that includes three plots: a histogram with number of publications per year, a plot with cumulative publications over time, and a heatmap that further stratifies the number of publications per year by cancer type. These results makes the sharp increase in interest in GLP1 and cancer has increased over time with most papers exploring this interface are published in the past couple of years. The heatmap shows that the type of cancer is generally skewed toward pancreatic cancer.  
-- **Cancer Types**: Here, the 22 different types of cancers found in our PubMed search are compared in terms of number of publications that mention any of these cancer types. One paper can mention multiple cancer types, (e.g., a paper can discuss both pancreatic cancer and bile duct cancer) so we provide a histogram that shows the number of cancer types that are mentioned per paper. Overwhelmingly, most papers discuss a single cancer type, but interestingly, there are three papers that mention 11 different cancer types, and one paper that mentions 13 different cancer types. Generally, papers that mention many cancer types tend to be review papers.  
-- **Journals**: There are two major pieces of information in this tab: the journals that have published studies on GLP1 and cancer, and the type of publications that these papers are classified as, i.e., whether they were review papers, meta-analyses, case reports, etc.   
-- **Authors**: This tab has information on the first authors listed on each of these publications. Notably, we have included an interactive map that highlights the number of publications from different countries around the world, based on the affilitations of the first authors. Hovering over each country gives the number of publications coming the selected country, and clicking on a country provides a table of these publications. We have also calculated the total number of papers published by each of these individuals, which is displayed in a table at the bottom of the page. Interestingly, the most published researcher we identified, Reubi Jean Claude, authored 6 first-author publications, all before 2015, preceding the massive uptick in research regarding GLP1 receptor agonists and cancer in 2024.  
-- **Data**: This tab simply has a table of all the publications in our dataset, unless selections are made in the sidebar on the left of the dashboard.    
+In addition to the summary statistics in the value boxes, there are 5 tabs that users can explore to interact with the data further:\
+- **Trends**: This tab gives big picture trends on GLP1/cancer publications that includes three plots: a histogram with number of publications per year, a plot with cumulative publications over time, and a heatmap that further stratifies the number of publications per year by cancer type. These results makes the sharp increase in interest in GLP1 and cancer has increased over time with most papers exploring this interface are published in the past couple of years. The heatmap shows that the type of cancer is generally skewed toward pancreatic cancer.\
+- **Cancer Types**: Here, the 22 different types of cancers found in our PubMed search are compared in terms of number of publications that mention any of these cancer types. One paper can mention multiple cancer types, (e.g., a paper can discuss both pancreatic cancer and bile duct cancer) so we provide a histogram that shows the number of cancer types that are mentioned per paper. Overwhelmingly, most papers discuss a single cancer type, but interestingly, there are three papers that mention 11 different cancer types, and one paper that mentions 13 different cancer types. Generally, papers that mention many cancer types tend to be review papers.\
+- **Journals**: There are two major pieces of information in this tab: the journals that have published studies on GLP1 and cancer, and the type of publications that these papers are classified as, i.e., whether they were review papers, meta-analyses, case reports, etc.\
+- **Authors**: This tab has information on the first authors listed on each of these publications. Notably, we have included an interactive map that highlights the number of publications from different countries around the world, based on the affilitations of the first authors. Hovering over each country gives the number of publications coming the selected country, and clicking on a country provides a table of these publications. We have also calculated the total number of papers published by each of these individuals, which is displayed in a table at the bottom of the page. Interestingly, the most published researcher we identified, Reubi Jean Claude, authored 6 first-author publications, all before 2015, preceding the massive uptick in research regarding GLP1 receptor agonists and cancer in 2024.\
+- **Data**: This tab simply has a table of all the publications in our dataset, unless selections are made in the sidebar on the left of the dashboard.
 
 • Product and results: What does the product do? What are the main findings or capabilities? Include the deployed product link and clear figures or examples.
 
@@ -175,25 +176,20 @@ In addition to the summary statistics in the value boxes, there are 5 tabs that 
 
 We verified that the product is working as intended by manually inspecting the full `articles.csv` file and calculating certain metrics calculated in the dashboard, given that the initial Shiny dashboard code was generated with Claude. Generated code was reviewed to ensure helper functions were doing what they intended to import and tidy the data without any manipulations or adjustments to content, and that any task performed on the data in the Server side of the `app.R` were doing what they described to do; i.e., plotting specific values or calculating specific metrics.
 
-Each member of the team went through the dashboard and identified aspects that were unclear, could use improvement, or seemed suspicious to flag anything that did not seem right. We found that the total number of cancer types was dramatically over-counted in the original version since each publication can list multiple cancer types, delimited by "|". Each unique combination of any of the 22 cancer types was itself counted as a cancer type, so this was manually corrected in the dashboard code to have the correct count. 
+Each member of the team went through the dashboard and identified aspects that were unclear, could use improvement, or seemed suspicious to flag anything that did not seem right. We found that the total number of cancer types was dramatically over-counted in the original version since each publication can list multiple cancer types, delimited by "\|". Each unique combination of any of the 22 cancer types was itself counted as a cancer type, so this was manually corrected in the dashboard code to have the correct count.
 
 # Challenges and Limitations
-
-• Challenges and limitations: What technical challenges arose, how did you address them, and what remains incomplete or uncertain?
 
 ## Challenges
 
 | Challenge | How we addressed it |
-|:----------------------------------------|:------------------------------------------------------------|
-| NCBI rate limits and failed requests during large downloads | Downloaded the 2,420 records in batches, used an API key (10 requests per second), and wrapped calls in `purrr::safely()` and `possibly()` so one failure did not stop a run. Cached the raw XML locally so the rules could be rerun without a new search. |
-| Inconsistent XML structure (missing abstracts or affiliations) | Wrote parsing functions that return NA for missing fields, and ran automated data quality checks on each rerun. |
-| Search returned many off-topic papers that mention cancer only in passing | All team members screened titles and abstracts. We then added an automated rule that keeps articles with at least five cancer-term mentions. After also removing five records without titles, 2,420 records became 530. |
-| Half of the records (50.6%) had no cancer site in the first extraction, and MeSH terms sometimes gave misleading sites | Compared five randomly selected records with PubMed, excluded MeSH terms, and matched 31 cancer sites using titles and abstracts only. We then checked five more articles under the revised rules. |
+|:----------------------------|:------------------------------------------|
+| Search returned many off-topic papers that mention cancer only in passing | Reviewed initial results and then manually screened a small subset of titles and abstracts. We then added an automated rule that keeps articles with at least five cancer-term mentions and revised R codes. After also removing five records without titles, 2,420 records became 530. |
+| Half of the records (50.6%) had no cancer site in the first extraction, and MeSH terms sometimes gave misleading sites | Compared five randomly selected records with PubMed, excluded MeSH terms in matching rules, and matched 31 cancer sites using titles and abstracts only, cutting the missing rate to 29.1%. We then checked five more articles under the revised rules. |
+| 17.4% of the records had no first-author country in the first extraction. | Used PubMed publication types and mapped cancer type by year instead. |
 | Study design is often not stated in PubMed metadata | Used PubMed publication types instead of building a study design classifier, and replaced the planned cancer type by study design heat map with cancer type by year. |
 | Some US affiliations listed only a state name or abbreviation, so the country was missing | Added checks for US abbreviations, state names and postal address patterns. Missing countries fell from 17.4% to 12.2% of all 2,420 records. |
-| The dashboard first over-counted cancer types because one article can list several | Corrected the code so that each cancer type is counted once, rather than each unique combination. |
 | App development depended on a pipeline that was not yet ready | Built the app on a simulated dataset with the same columns, then swapped in the real data. |
-| Merge conflicts and new tools for several members | Used branches and pull requests, `renv` to lock package versions, and shared a run order in the README. |
 
 ## Limitations
 
@@ -205,12 +201,10 @@ Each member of the team went through the dashboard and identified aspects that w
 
 - **PubMed only:** We did not search Embase, Scopus, trial registries or preprint servers, so some apparent evidence gaps may not be real.
 
-- **Search terms:** Our query did not include terms such as leukemia, lymphoma or melanoma, so articles that use only those words may be missing. Drugs outside our list were found only if the title or abstract also used a general GLP-1 term.
-
 ## What remains incomplete or uncertain
 
 | Area | What remains incomplete or uncertain |
-|:-------------------------|:---------------------------------------------------------------------------|
+|:------------------|:----------------------------------------------------|
 | Cancer-site labels | 29.1% of the 530 articles have no cancer-site label. Some discuss cancer in general, but we did not check how many were missed by our rules. |
 | Country | 10.9% of the 530 articles have no first-author country. |
 | Study design | PubMed publication types do not label many original studies, so the dashboard cannot show how evidence is spread across study designs. |
@@ -218,19 +212,17 @@ Each member of the team went through the dashboard and identified aspects that w
 | Automated updates | The pipeline can be rerun with one script, but updates are not scheduled and new articles are not flagged. |
 | Testing coverage | We checked the dashboard mainly through manual review, with limited automated testing of the app. |
 
-
 # Contributions and lessons learned
 
-• Contributions and lessons learned: What did each team member contribute, and what would you change or extend with more time?
 ## Team contributions
 
 | Member | Arm | Main contributions |
-|:--------------------|:------------------|:--------------------------------------------------------------|
-| Alex Lee (team leader) | Shiny app | Coordinated the team and timeline; designed the app layout; built visualization modules (evidence-map heat map, time trends); led integration of the data with the app and deployment. |
-| Arnold (Ruhe) Li | Shiny app | Built filters, the searchable article table with CSV download, and the country map; developed the app first on a simulated dataset, then switched it to the real data. |
-| Allison Peng | PMID collection | Designed and refined the PubMed search terms, expanding the drug-name list; wrote the E-utilities download workflow in batches within NCBI rate limits; screened titles for relevance. |
+|:---------------|:---------------|:----------------------------------------|
+| Alex Lee (team leader) | Shiny app | Coordinated the team and timeline; designed the app layout; built visualization modules (evidence-map heat map, time trends); led integration of the data with the app and deployment. Drafted the Results and Product, and Verification sections of the final report. |
+| Arnold (Ruhe) Li | Shiny app | Built filters, the searchable article table with CSV download, and the country map; developed the app first on a simulated dataset, then switched it to the real data. Assited in drafting the Verification section of the final report. |
+| Allison Peng | Data extraction | Designed and refined the PubMed search strategy, expanded the list of GLP-1 drug names, and conducted manual review of extracted records with Yiyi. Helped identify irrelevant articles and refine the article selection criteria. Drafted the Context and Question sections of the final report. |
 | Yiyi Zhou | Data extraction and processing | Developed the full PubMed API workflow for data retrieval, XML parsing, and deduplication. Wrote reusable R functions and Bash scripts to automate data processing, cancer-site classification, and country extraction. Conducted manual review with Allison, refined matching rules, and implemented automated quality checks. Prepared the final dataset for dashboard development, maintained the GitHub repository, and drafted the Data, Methods and Integration, and Limitations sections of the final report. |
-| Beatrice Okrah | Data extraction | Helped with defining the classification rules for cancer sites from titles and abstracts. Took part in title and abstract screening, code review through pull requests and testing the dashboard.Documented the challenges,contributions,lessons (and some limitations) sections of the final report. |
+| Beatrice Okrah | Data extraction | Helped with defining the classification rules for cancer sites from titles and abstracts. Took part in title and abstract screening and testing the dashboard. Documented the challenges,contributions,lessons (and some limitations) sections of the final report. |
 
 ## What each member learned
 
@@ -238,7 +230,7 @@ Each member of the team went through the dashboard and identified aspects that w
 
 - **Arnold (Ruhe) Li:** Building interactive tables and maps with DT, plotly and leaflet, and designing an app against simulated data so front-end work did not wait on the pipeline.
 
-- **Allison Peng:** Writing reproducible PubMed queries, working with the E-utilities API through httr2, and balancing search sensitivity against precision.
+- **Allison Peng:** Developing PubMed search strategies, defining inclusion and exclusion criteria and cancer site classification rules, and balancing search sensitivity against precision.
 
 - **Yiyi Zhou:** Working with the PubMed API, parsing nested XML with xml2, applying reusable functions with purrr, and automating workflows with Bash. Also learned how manual review can help identify and improve imperfect matching rules.
 
@@ -247,7 +239,7 @@ Each member of the team went through the dashboard and identified aspects that w
 ## What we would change or extend with more time
 
 | Change or extension | What we would do |
-|:--------------------------------|:--------------------------------------------------------------------|
+|:-----------------------|:-----------------------------------------------|
 | 1\. Add more databases | Include Embase, ClinicalTrials.gov and preprint servers, with de-duplication across sources. |
 | 2\. Improve classification | Manually validate a much larger sample, report precision and recall, and test how different cancer-term thresholds change the results. |
 | 3\. Add study design and drug filters | Build the study design classifier and drug filter from our proposal, which would allow the original cancer type by study design heat map. |
@@ -257,15 +249,14 @@ Each member of the team went through the dashboard and identified aspects that w
 | 7\. Get user feedback | Test the app with clinicians and researchers and revise filters and views based on what they need. |
 | 8\. Strengthen testing and accessibility | Add end-to-end `shinytest2` tests and check colors and labels for accessibility. |
 
-
 # References
 
-1. Dai H, Li Y, Lee YA, et al. GLP-1 receptor agonists and cancer risk in adults with obesity. *JAMA Oncol*. 2025;11(10):1186-1193. doi:10.1001/jamaoncol.2025.2681
-2. Tatum KL, Dahman B, Stevenson A, et al. Survival and recurrence with GLP-1 receptor agonists in breast cancer. *JAMA Netw Open*. 2026;9(5):e2612133. doi:10.1001/jamanetworkopen.2026.12133
-3. Yen TT, Hsieh TYJ, Lee GY, et al. GLP-1 receptor agonists plus progestins and endometrial cancer risk in nonmalignant uterine diseases. *JAMA Netw Open*. 2026;9(2):e2558205. doi:10.1001/jamanetworkopen.2025.58205
-4. Yabut JM, Drucker DJ. Glucagon-like peptide-1 medicines and cancer. *Nat Cancer*. 2026;7(2):260-271. doi:10.1038/s43018-025-01110-1
-5. Mannucci E, Dicembrini I. Glucagon-like peptide 1 receptor agonists and cancer risk: the good, the bad and the unknown. *Nat Rev Clin Oncol*. 2026;23(6):459-470. doi:10.1038/s41571-026-01135-0
-6. Ko A, Chang YC, Bahar F, et al. Risk for cancer with glucagon-like peptide-1 receptor agonists and dual agonists: a systematic review and meta-analysis. *Ann Intern Med*. 2026;179(2):216-229. doi:10.7326/ANNALS-25-02237
-7. Miake-Lye IM, Hempel S, Shanman R, Shekelle PG. What is an evidence map? A systematic review of published evidence maps and their definitions, methods, and products. *Syst Rev*. 2016;5:28. doi:10.1186/s13643-016-0204-x
-8. Mahapatro A, Bozorgi A, Obulareddy SUJ, et al. Glucagon-like peptide-1 agonists in cardiovascular diseases: a bibliometric analysis from inception to 2023. *Ann Med Surg (Lond)*. 2024;86(11):6602-6618. doi:10.1097/MS9.0000000000002592
-9. Xie Y, Zhang X, Chen B. Mapping GLP-1 receptor agonist research across the MASLD-MASH-HCC continuum: a bibliometric and translational analysis. *Front Med (Lausanne)*. 2026;13:1913929. doi:10.3389/fmed.2026.1913929
+1.  Dai H, Li Y, Lee YA, et al. GLP-1 receptor agonists and cancer risk in adults with obesity. *JAMA Oncol*. 2025;11(10):1186-1193. doi:10.1001/jamaoncol.2025.2681
+2.  Tatum KL, Dahman B, Stevenson A, et al. Survival and recurrence with GLP-1 receptor agonists in breast cancer. *JAMA Netw Open*. 2026;9(5):e2612133. doi:10.1001/jamanetworkopen.2026.12133
+3.  Yen TT, Hsieh TYJ, Lee GY, et al. GLP-1 receptor agonists plus progestins and endometrial cancer risk in nonmalignant uterine diseases. *JAMA Netw Open*. 2026;9(2):e2558205. doi:10.1001/jamanetworkopen.2025.58205
+4.  Yabut JM, Drucker DJ. Glucagon-like peptide-1 medicines and cancer. *Nat Cancer*. 2026;7(2):260-271. doi:10.1038/s43018-025-01110-1
+5.  Mannucci E, Dicembrini I. Glucagon-like peptide 1 receptor agonists and cancer risk: the good, the bad and the unknown. *Nat Rev Clin Oncol*. 2026;23(6):459-470. doi:10.1038/s41571-026-01135-0
+6.  Ko A, Chang YC, Bahar F, et al. Risk for cancer with glucagon-like peptide-1 receptor agonists and dual agonists: a systematic review and meta-analysis. *Ann Intern Med*. 2026;179(2):216-229. doi:10.7326/ANNALS-25-02237
+7.  Miake-Lye IM, Hempel S, Shanman R, Shekelle PG. What is an evidence map? A systematic review of published evidence maps and their definitions, methods, and products. *Syst Rev*. 2016;5:28. doi:10.1186/s13643-016-0204-x
+8.  Mahapatro A, Bozorgi A, Obulareddy SUJ, et al. Glucagon-like peptide-1 agonists in cardiovascular diseases: a bibliometric analysis from inception to 2023. *Ann Med Surg (Lond)*. 2024;86(11):6602-6618. doi:10.1097/MS9.0000000000002592
+9.  Xie Y, Zhang X, Chen B. Mapping GLP-1 receptor agonist research across the MASLD-MASH-HCC continuum: a bibliometric and translational analysis. *Front Med (Lausanne)*. 2026;13:1913929. doi:10.3389/fmed.2026.1913929
