@@ -260,3 +260,9 @@ Each member of the team went through the dashboard and identified aspects that w
 7.  Miake-Lye IM, Hempel S, Shanman R, Shekelle PG. What is an evidence map? A systematic review of published evidence maps and their definitions, methods, and products. *Syst Rev*. 2016;5:28. doi:10.1186/s13643-016-0204-x
 8.  Mahapatro A, Bozorgi A, Obulareddy SUJ, et al. Glucagon-like peptide-1 agonists in cardiovascular diseases: a bibliometric analysis from inception to 2023. *Ann Med Surg (Lond)*. 2024;86(11):6602-6618. doi:10.1097/MS9.0000000000002592
 9.  Xie Y, Zhang X, Chen B. Mapping GLP-1 receptor agonist research across the MASLD-MASH-HCC continuum: a bibliometric and translational analysis. *Front Med (Lausanne)*. 2026;13:1913929. doi:10.3389/fmed.2026.1913929
+
+# Acknowledgments
+
+## Use of GenAI
+
+We used ChatGPT to assist with code development and debugging, dashboard development, and presentation preparation. Team members reviewed and tested AI-assisted code and revised the generated content before incorporating it into the project.
