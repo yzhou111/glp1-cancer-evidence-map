@@ -170,7 +170,6 @@ In addition to the summary statistics in the value boxes, there are 5 tabs that 
 - **Authors**: This tab has information on the first authors listed on each of these publications. Notably, we have included an interactive map that highlights the number of publications from different countries around the world, based on the affilitations of the first authors. Hovering over each country gives the number of publications coming the selected country, and clicking on a country provides a table of these publications. We have also calculated the total number of papers published by each of these individuals, which is displayed in a table at the bottom of the page. Interestingly, the most published researcher we identified, Reubi Jean Claude, authored 6 first-author publications, all before 2015, preceding the massive uptick in research regarding GLP1 receptor agonists and cancer in 2024.\
 - **Data**: This tab simply has a table of all the publications in our dataset, unless selections are made in the sidebar on the left of the dashboard.
 
-• Product and results: What does the product do? What are the main findings or capabilities? Include the deployed product link and clear figures or examples.
 
 # Verification
 
@@ -265,4 +264,4 @@ Each member of the team went through the dashboard and identified aspects that w
 
 ## Use of GenAI
 
-We used ChatGPT to assist with code development and debugging, dashboard development, and presentation preparation. Team members reviewed and tested AI-assisted code and revised the generated content before incorporating it into the project.
+We used ChatGPT to assist with code development/debugging and presentation preparation. Clause was used for dashboard development. Team members reviewed and tested AI-assisted code and revised the generated content before incorporating it into the project.
